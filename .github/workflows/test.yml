@@ -97,10 +97,10 @@ jobs:
       - name: Check the service files
         run: |
           set -eu
-          # systemd-analyze knows every directive; the binary is not installed
-          # here, so its one complaint is about ExecStart.
-          out=$(systemd-analyze verify packaging/archlinux/lore.service 2>&1 |
-            grep -v -e 'is not executable' -e "Can't show" -e "'(man)' failed" || true)
+          # systemd-analyze knows every directive; neither the binary nor the
+          # man page is installed here.
+          out=$(systemd-analyze verify --man=no packaging/archlinux/lore.service 2>&1 |
+            grep -v -e 'is not executable' || true)
           if [ -n "$out" ]; then echo "$out"; exit 1; fi
           sh -n packaging/archlinux/lore.install
           bash -n packaging/archlinux/PKGBUILD
@@ -126,9 +126,10 @@ jobs:
           diff -u .env.example /tmp/env.example || {
             echo "run: jennifer run scripts/env-example.j > .env.example"; exit 1; }
 
+      # With git: publish_test commits to a repository.
       - name: Unit and end-to-end tests
         run: |
-          JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE -v $PWD:/work ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+          JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE -v $PWD:/work jennifer-git:test" \
             scripts/test.sh
         env:
           LORE_TEST_DATABASE: "postgres://lore:lore@127.0.0.1:5432/lore"
@@ -183,9 +184,10 @@ jobs:
           JENNIFER="docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/work jennifer-git:test" \
             scripts/vendor.sh
 
+      # With git: publish_test commits to a repository.
       - name: Unit and end-to-end tests
         run: |
-          JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE -v $PWD:/work ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+          JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE -v $PWD:/work jennifer-git:test" \
             scripts/test.sh
         env:
           LORE_TEST_DATABASE: ${{ matrix.url }}
