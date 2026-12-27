@@ -1,0 +1,221 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ * SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+ *
+ * lore's layout. Every colour, font and measure is a --lore-* property that
+ * theme.css (generated from @jennifer/themes) defines; nothing here names a
+ * colour of its own. src/theme_test.j fails on a property the deck does not
+ * write.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body {
+    margin: 0;
+    background: var(--lore-bg);
+    color: var(--lore-text);
+    font-family: var(--lore-font-body);
+    line-height: 1.6;
+}
+
+::selection { background: var(--lore-selection); }
+
+a { color: var(--lore-accent); }
+a:hover { color: var(--lore-accent-hover); }
+a.lore-missing { color: var(--lore-muted); text-decoration-style: dashed; }
+a.lore-bad-link { color: var(--lore-muted); text-decoration: line-through; }
+
+.lore-skip {
+    position: absolute;
+    left: -9999px;
+}
+.lore-skip:focus { left: 1rem; top: 1rem; z-index: 10; }
+
+.lore-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    padding: 0.75rem 1rem;
+    background: var(--lore-surface);
+    border-bottom: 1px solid var(--lore-border);
+}
+.lore-brand {
+    font-family: var(--lore-font-heading);
+    font-weight: 700;
+    color: var(--lore-heading);
+    text-decoration: none;
+}
+.lore-nav { display: flex; flex-wrap: wrap; gap: 1rem; flex: 1; }
+.lore-nav a { text-decoration: none; }
+/* The colour mode, as grimoire's: light, the system's, dark. */
+.lore-modes {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--lore-border);
+    border-radius: calc(var(--lore-radius) + 2px);
+    background: var(--lore-surface);
+}
+.lore-modes[hidden] { display: none; }
+.lore-modes button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--lore-radius);
+    background: transparent;
+    color: var(--lore-muted);
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+}
+.lore-modes button:hover { color: var(--lore-text); }
+.lore-modes button svg { width: 15px; height: 15px; }
+.lore-modes button[aria-checked="true"] {
+    background: var(--lore-accent);
+    color: var(--lore-on-accent);
+}
+
+/* The page grows with the window: 70% of it, at least the theme's text column
+   and at most 1500px, centred. */
+:root { --page-w: max(var(--lore-content-w), min(70vw, 1500px)); }
+
+main {
+    max-width: var(--page-w);
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--lore-font-heading);
+    color: var(--lore-heading);
+    line-height: 1.25;
+}
+
+.lore-meta { color: var(--lore-muted); font-size: 0.9rem; }
+
+code, pre, kbd { font-family: var(--lore-font-mono); }
+code {
+    background: var(--lore-code-bg);
+    color: var(--lore-code-text);
+    padding: 0.1em 0.3em;
+    border-radius: var(--lore-radius);
+}
+pre {
+    background: var(--lore-code-bg);
+    color: var(--lore-code-text);
+    padding: 0.75rem 1rem;
+    border-radius: var(--lore-radius);
+    overflow-x: auto;
+}
+pre code { padding: 0; background: none; }
+
+blockquote {
+    margin: 1rem 0;
+    padding: 0 1rem;
+    border-left: 3px solid var(--lore-border);
+    color: var(--lore-muted);
+}
+
+table { border-collapse: collapse; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--lore-border); padding: 0.3rem 0.6rem; }
+th { background: var(--lore-surface-alt); }
+
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--lore-border); }
+
+.lore-list { padding-left: 1.25rem; }
+.lore-notice {
+    padding: 0.75rem 1rem;
+    background: var(--lore-surface);
+    border: 1px solid var(--lore-border);
+    border-radius: var(--lore-radius);
+}
+
+.lore-crumbs { font-size: 0.9em; margin-bottom: 0.5rem; }
+.lore-subpages { margin-top: 2rem; }
+.lore-subpages h2 { font-size: 1.1em; }
+.lore-within { font-size: 0.85em; margin-left: 0.5rem; }
+.lore-depth-1 { margin-left: 1rem; }
+.lore-depth-2 { margin-left: 2rem; }
+.lore-depth-3 { margin-left: 3rem; }
+.lore-depth-4 { margin-left: 4rem; }
+
+.lore-archived {
+    width: calc(min(100%, var(--page-w)) - 2rem);
+    margin: 0.75rem auto 0;
+}
+
+.lore-footer {
+    max-width: var(--page-w);
+    margin: 0 auto;
+    padding: 1rem;
+    border-top: 1px solid var(--lore-border);
+    color: var(--lore-muted);
+    font-size: 0.85rem;
+}
+
+.lore-account { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.lore-account button,
+.lore-buttons button,
+.lore-form button {
+    font: inherit;
+    color: var(--lore-text);
+    background: var(--lore-surface-alt);
+    border: 1px solid var(--lore-border);
+    border-radius: var(--lore-radius);
+    padding: 0.2rem 0.8rem;
+    cursor: pointer;
+}
+.lore-actions { display: inline-flex; gap: 1rem; margin-left: 1rem; }
+
+.lore-text {
+    width: 100%;
+    font-family: var(--lore-font-mono);
+    font-size: 0.95rem;
+    color: var(--lore-text);
+    background: var(--lore-bg);
+    border: 1px solid var(--lore-border);
+    border-radius: var(--lore-radius);
+    padding: 0.5rem;
+}
+.lore-edit input,
+.lore-edit select,
+.lore-form input {
+    font: inherit;
+    color: var(--lore-text);
+    background: var(--lore-bg);
+    border: 1px solid var(--lore-border);
+    border-radius: var(--lore-radius);
+    padding: 0.2rem 0.4rem;
+}
+.lore-edit input[name="comment"] { width: 100%; }
+.lore-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.lore-current { margin: 1rem 0; }
+.lore-preview {
+    margin-top: 1.5rem;
+    padding: 0 1rem;
+    border: 1px dashed var(--lore-border);
+    border-radius: var(--lore-radius);
+}
+.lore-history td { vertical-align: top; }
+
+.lore-search input[type="search"] {
+    font: inherit;
+    color: var(--lore-text);
+    background: var(--lore-bg);
+    border: 1px solid var(--lore-border);
+    border-radius: var(--lore-radius);
+    padding: 0.2rem 0.5rem;
+    width: 12rem;
+    max-width: 100%;
+}
+.lore-results { padding-left: 1.25rem; }
+.lore-results li { margin-bottom: 0.75rem; }
+.lore-snippet { color: var(--lore-muted); font-size: 0.9rem; }

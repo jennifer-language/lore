@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+#
+# The gate every change goes through: the version, formatting, lint, the
+# tracked files, .env.example, and every test suite, the database ones against
+# PostgreSQL as a service container. Jennifer runs in the interpreter image,
+# as in grimoire's workflows.
+
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # An exact release, changed here on purpose, at or above the floor in
+  # deck.toml. The Dockerfile and release.yml pin the same.
+  JENNIFER_TAG: "0.31.0"
+
+jobs:
+  version:
+    uses: ./.github/workflows/version.yml
+
+  unit:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lore
+          POSTGRES_PASSWORD: lore
+          POSTGRES_DB: lore
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lore -d lore"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Pull the interpreter image
+        run: docker pull "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}"
+
+      - name: An interpreter image with git
+        run: scripts/ci-git-image.sh jennifer-git:test "${JENNIFER_TAG}"
+
+      - name: Vendor the decks
+        run: |
+          JENNIFER="docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/work jennifer-git:test" \
+            scripts/vendor.sh
+
+      - name: Check formatting
+        run: |
+          docker run --rm -v "$PWD:/work" "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            fmt --check bin/lore src/*.j scripts/*.j
+
+      - name: Lint
+        run: |
+          docker run --rm -v "$PWD:/work" "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            lint bin/lore src/*.j scripts/*.j
+
+      - name: Check the layout
+        run: |
+          set -u
+          fail=0
+          check() {
+            if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; printf '      %s\n' "$3"; fail=1; fi
+          }
+          check "bin/lore is executable" '[ -x bin/lore ]' \
+            "run: chmod +x bin/lore && git add bin/lore"
+          check "bin/lore imports the entry module" \
+            'grep -q "^import \"\.\./src/lore\.j\"" bin/lore' "the launcher must import ../src/lore.j"
+          check "src/ holds modules only" '! grep -rlq "^#!" src/' \
+            "something under src/ has a shebang; a program belongs in bin/"
+          exit "$fail"
+
+      - name: Check that everything the build needs is tracked
+        run: scripts/check-tracked.sh
+
+      # src/lore_test.j checks the man page names every command and option;
+      # this checks it is valid roff.
+      - name: Check the man page
+        run: |
+          set -eu
+          sudo apt-get install -y --no-install-recommends groff >/dev/null
+          out=$(groff -man -ww -z packaging/man/lore.1 2>&1)
+          if [ -n "$out" ]; then echo "$out"; exit 1; fi
+
+      - name: Check the service files
+        run: |
+          set -eu
+          # systemd-analyze knows every directive; the binary is not installed
+          # here, so its one complaint is about ExecStart.
+          out=$(systemd-analyze verify packaging/archlinux/lore.service 2>&1 |
+            grep -v -e 'is not executable' -e "Can't show" -e "'(man)' failed" || true)
+          if [ -n "$out" ]; then echo "$out"; exit 1; fi
+          sh -n packaging/archlinux/lore.install
+          bash -n packaging/archlinux/PKGBUILD
+          bash -n packaging/archlinux/PKGBUILD-git
+
+      - name: Check the image description has not drifted
+        run: |
+          set -eu
+          dockerfile=$(sed -n 's/.*org\.opencontainers\.image\.description="\(.*\)".*/\1/p' Dockerfile)
+          workflow=$(sed -n 's/^  DESCRIPTION: "\(.*\)"$/\1/p' .github/workflows/docker.yml)
+          test -n "$dockerfile"
+          if [ "$dockerfile" != "$workflow" ]; then
+            echo "the image description differs between Dockerfile and docker.yml"
+            exit 1
+          fi
+
+      # .env.example is generated from the known settings; src/config_test.j
+      # compares it too, this says how to fix it.
+      - name: Check .env.example is current
+        run: |
+          docker run --rm -v "$PWD:/work" "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            run scripts/env-example.j > /tmp/env.example
+          diff -u .env.example /tmp/env.example || {
+            echo "run: jennifer run scripts/env-example.j > .env.example"; exit 1; }
+
+      - name: Unit and end-to-end tests
+        run: |
+          JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE -v $PWD:/work ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            scripts/test.sh
+        env:
+          LORE_TEST_DATABASE: "postgres://lore:lore@127.0.0.1:5432/lore"
+
+  # The same suites against MySQL and MariaDB, on the servers' defaults: a
+  # database whose collation ignores case, which lore's exact columns must
+  # not notice.
+  other-databases:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mysql
+            image: mysql:8.4
+            env: MYSQL
+            url: mysql://lore:lore@127.0.0.1:3306/lore
+          - name: mariadb
+            image: mariadb:11.8
+            env: MARIADB
+            url: mariadb://lore:lore@127.0.0.1:3306/lore
+    name: tests on ${{ matrix.name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Start ${{ matrix.name }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          PREFIX: ${{ matrix.env }}
+        run: |
+          set -eu
+          docker run -d --name db -p 127.0.0.1:3306:3306 \
+            -e "${PREFIX}_ROOT_PASSWORD=root" -e "${PREFIX}_DATABASE=lore" \
+            -e "${PREFIX}_USER=lore" -e "${PREFIX}_PASSWORD=lore" \
+            "$IMAGE"
+          for _ in $(seq 60); do
+            if docker exec db sh -c 'mysqladmin ping -h127.0.0.1 -uroot -proot 2>/dev/null || mariadb-admin ping -h127.0.0.1 -uroot -proot 2>/dev/null' | grep -q alive; then
+              break
+            fi
+            sleep 2
+          done
+
+      - name: An interpreter image with git
+        run: |
+          docker pull "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}"
+          scripts/ci-git-image.sh jennifer-git:test "${JENNIFER_TAG}"
+
+      - name: Vendor the decks
+        run: |
+          JENNIFER="docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/work jennifer-git:test" \
+            scripts/vendor.sh
+
+      - name: Unit and end-to-end tests
+        run: |
+          JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE -v $PWD:/work ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            scripts/test.sh
+        env:
+          LORE_TEST_DATABASE: ${{ matrix.url }}

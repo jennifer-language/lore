@@ -1,0 +1,14 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .message }}<p class="lore-notice" role="alert">{{ .message | html }}</p>
+{{ end }}<p>The page and its history take the new name; the old name sends readers on to it. Links to the old name keep working. Relative links (<code>./Page</code>) on the moved pages keep pointing where they did.</p>
+<form class="lore-form" method="post" action="{{ .action | html }}">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<input type="hidden" name="base_rev" value="{{ .baseRev | html }}">
+<p><label for="lore-target">New name</label><br>
+<input id="lore-target" name="to" required value="{{ .target | html }}"></p>
+{{ if .subpages }}<p><label><input type="checkbox" name="subpages" value="1" checked> Move its {{ .subpages | html }} with it</label></p>
+{{ end }}{{ if .linking }}<p><label><input type="checkbox" name="rewrite" value="1"> Change the links on {{ .linking | html }} to the new name</label></p>
+{{ end }}<p><label for="lore-comment">Why</label><br>
+<input id="lore-comment" name="comment" maxlength="300"></p>
+<p class="lore-buttons"><button type="submit">Move</button> <a href="{{ .pageUrl | html }}">Cancel</a></p>
+</form>{{ end }}

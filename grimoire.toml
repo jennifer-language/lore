@@ -1,0 +1,39 @@
+# The documentation's Grimoire book: docs/ into docs-site/, published to
+# GitHub Pages by .github/workflows/pages.yml.
+
+[book]
+title = "lore"
+description = "A small wiki: Markdown, MyST and reStructuredText pages in an SQL database"
+authors = ["mplx"]
+language = "en"
+src = "docs"
+
+[build]
+out = "docs-site"
+clean = true
+
+[html]
+theme = "grimoire"
+mode = "auto"
+navPosition = "left"
+tocPosition = "right"
+tocDepth = 3
+sectionNumbers = true
+repoUrl = "https://github.com/jennifer-language/lore"
+repoLabel = "Source"
+editUrl = "https://github.com/jennifer-language/lore/edit/main/docs/"
+titleUrl = ""
+
+[highlight]
+enabled = true
+
+[search]
+enabled = true
+
+[pdf]
+enabled = true
+output = "lore.pdf"
+paper = "a4"
+bookmarkLevel = 3
+pageNumbers = true
+titlePage = true

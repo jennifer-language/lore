@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+#
+# lore in sso mode: Traefik in front, asking Authelia (forward-auth) who each
+# request is; lore believes the Remote-* headers from Traefik only.
+#
+#   scripts/sso-setup.sh                       # secrets and two test users, once
+#   docker compose -f compose.yaml -f compose.sso.yaml up
+#
+# then https://wiki.lore.test:8443 (the names resolve to 127.0.0.1 through
+# /etc/hosts or curl --resolve; Traefik's certificate is its own, untrusted).
+# A trial and the CI test, not a production setup: put a real domain, a
+# real certificate and your own users in its place.
+services:
+  traefik:
+    image: traefik:v3.1.7
+    command:
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --entrypoints.websecure.address=:443
+      - --log.level=INFO
+    volumes:
+      - ./sso/traefik-dynamic.yml:/etc/traefik/dynamic.yml:ro
+    ports:
+      - "127.0.0.1:${LORE_SSO_PORT:-8443}:443"
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+    restart: unless-stopped
+
+  authelia:
+    image: authelia/authelia:4.38.19
+    environment:
+      AUTHELIA_SESSION_SECRET_FILE: /secrets/session
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /secrets/storage
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /secrets/jwt
+    volumes:
+      - ./sso/authelia.yml:/config/configuration.yml:ro
+      - ./sso/secrets:/secrets:ro
+      - authelia-data:/data
+    networks:
+      - edge
+    restart: unless-stopped
+
+  lore:
+    environment:
+      LORE_MODE: sso
+      # Traefik, and nothing else, may say who a request is.
+      LORE_SSO_TRUSTED_PROXIES: 172.30.0.2
+      LORE_SSO_LOGOUT_URL: https://auth.lore.test/logout
+      LORE_BASE_URL: https://wiki.lore.test/
+    # Only through Traefik: no port of its own.
+    ports: !reset []
+    networks:
+      - default
+      - edge
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  authelia-data:

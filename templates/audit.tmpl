@@ -1,0 +1,17 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .message }}<p class="lore-notice" role="status">{{ .message | html }}</p>
+{{ end }}<p>The only changes to the history: a revision's text purged (from the page's history), a user's name replaced. Each needs a reason and is listed here.</p>
+{{ if .rows }}<table class="lore-history">
+<thead><tr><th>When</th><th>What</th><th>Whose</th><th>By</th><th>Why</th></tr></thead>
+<tbody>
+{{ range .rows }}<tr><td>{{ .when | html }}</td><td>{{ .what | html }}</td><td>{{ .user | html }}</td><td>{{ .by | html }}</td><td>{{ .reason | html }}</td></tr>
+{{ end }}</tbody>
+</table>{{ else }}<p class="lore-meta">Nothing purged or anonymized yet.</p>{{ end }}
+<h2>Anonymize a user</h2>
+<p>Removes the user, if they still exist, and replaces their name on every revision, among the editors of proposals and in this list with a placeholder such as <em>former user 3</em>; their personal space is renamed too. For a data-protection request. It cannot be undone.</p>
+<form class="lore-form" method="post" action="{{ .root | html }}audit">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<p><label for="lore-who">User</label> <input id="lore-who" name="user" required>
+<label for="lore-why">why</label> <input id="lore-why" name="reason" required maxlength="300">
+<button type="submit">Anonymize</button></p>
+</form>{{ end }}

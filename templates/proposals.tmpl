@@ -1,0 +1,10 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+<p>A proposal is a text not published yet: a draft only its author sees, or a change waiting for review, which the reviewers of its page see and may proofread.</p>
+<h2>Yours</h2>
+{{ if .own }}<ul class="lore-list">
+{{ range .own }}<li><a href="{{ .url | html }}">{{ .label | html }}</a>{{ if .note }} <span class="lore-meta">{{ .note | html }}</span>{{ end }}</li>
+{{ end }}</ul>{{ else }}<p class="lore-meta">None. "Save draft" in an edit form makes one.</p>{{ end }}
+<h2>Waiting for your review</h2>
+{{ if .waiting }}<ul class="lore-list">
+{{ range .waiting }}<li><a href="{{ .url | html }}">{{ .label | html }}</a>{{ if .note }} <span class="lore-meta">{{ .note | html }}</span>{{ end }}</li>
+{{ end }}</ul>{{ else }}<p class="lore-meta">None.</p>{{ end }}{{ end }}

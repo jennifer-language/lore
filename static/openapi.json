@@ -1,0 +1,1483 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "lore",
+    "version": "1",
+    "description": "A small wiki's API. Reads need no token in a public wiki; every write needs an API token (Authorization: Bearer), which acts as its user narrowed by its scope (read, propose, edit, review, admin) and prefix. x-lore-scope names the scope a route needs; the user's grants decide the rest per page."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/pages": {
+      "get": {
+        "summary": "list the pages",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/pages/{name}": {
+      "get": {
+        "summary": "a page, or one revision; as html, pdf, docx or odt",
+        "responses": {
+          "200": {
+            "description": "the page; ETag is its revision"
+          },
+          "404": {
+            "description": "no such page"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rev",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "source",
+                "html",
+                "pdf",
+                "docx",
+                "odt"
+              ]
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "create or replace a page",
+        "responses": {
+          "200": {
+            "description": "saved"
+          },
+          "201": {
+            "description": "created"
+          },
+          "403": {
+            "description": "not allowed (or review is required: POST /proposals)"
+          },
+          "412": {
+            "description": "the page changed; currentRev"
+          },
+          "428": {
+            "description": "no If-Match"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "\"<rev>\" to replace",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "* to create",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "edit"
+      },
+      "delete": {
+        "summary": "delete a page",
+        "responses": {
+          "200": {
+            "description": "deleted"
+          },
+          "412": {
+            "description": "the page changed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "the revision the change starts from, as \"<rev>\"",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "edit"
+      }
+    },
+    "/files/{name}": {
+      "get": {
+        "summary": "a file page's file",
+        "responses": {
+          "200": {
+            "description": "the file, with its type"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rev",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "upload a file (the body is the file)",
+        "responses": {
+          "200": {
+            "description": "a new version"
+          },
+          "201": {
+            "description": "a new file"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "the revision the upload replaces, as \"<rev>\"",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "* for a new file",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "comment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "edit"
+      }
+    },
+    "/move/{name}": {
+      "post": {
+        "summary": "move a page",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "the revision the change starts from, as \"<rev>\"",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "to"
+                ],
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "comment": {
+                    "type": "string"
+                  },
+                  "subpages": {
+                    "type": "boolean",
+                    "description": "the pages under NAME/ move with it"
+                  },
+                  "rewriteLinks": {
+                    "type": "boolean",
+                    "description": "links to the moved pages, on other pages, change to the new names"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "edit"
+      }
+    },
+    "/restore/{name}": {
+      "post": {
+        "summary": "restore a revision",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "the revision the change starts from, as \"<rev>\"",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rev"
+                ],
+                "properties": {
+                  "rev": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "edit"
+      }
+    },
+    "/history/{name}": {
+      "get": {
+        "summary": "a page's revisions, newest first; authors to token holders",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/backlinks/{name}": {
+      "get": {
+        "summary": "the pages linking to a page",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "summary": "search the pages",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "description": "only pages under this prefix (Project1/)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/changes": {
+      "get": {
+        "summary": "every change after one, in order, at most 1000",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/render": {
+      "post": {
+        "summary": "a text as HTML, with its diagnostics",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "body",
+                  "format"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/convert": {
+      "post": {
+        "summary": "a text in another format, and what it lost",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "body",
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/export": {
+      "get": {
+        "summary": "a book (pdf, docx, odt), or the source as a zip (source, markdown; admins)",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "source",
+                "markdown",
+                "pdf",
+                "docx",
+                "odt"
+              ]
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "this API, as OpenAPI 3.1",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "the users",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      },
+      "post": {
+        "summary": "add a user (static mode); a generated password is returned once",
+        "responses": {
+          "201": {
+            "description": "added"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/users/{name}": {
+      "delete": {
+        "summary": "remove a user (static mode), or anonymize one",
+        "responses": {
+          "200": {
+            "description": "anonymized: {name, replacedBy}"
+          },
+          "204": {
+            "description": "removed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "anonymize",
+            "in": "query",
+            "required": false,
+            "description": "true: replace the name on every revision with a placeholder (also in sso mode, and for a user removed earlier)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "description": "with anonymize: why, for the audit (required then)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/purge/{name}": {
+      "post": {
+        "summary": "blank one old revision's text",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "the page name; it may hold /, written as in a URL (spaces as _)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rev",
+                  "reason"
+                ],
+                "properties": {
+                  "rev": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/audit": {
+      "get": {
+        "summary": "the purges and anonymizations",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/groups": {
+      "get": {
+        "summary": "the groups",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      },
+      "post": {
+        "summary": "add a group",
+        "responses": {
+          "201": {
+            "description": "added"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/groups/{name}": {
+      "delete": {
+        "summary": "remove a group",
+        "responses": {
+          "204": {
+            "description": "removed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/groups/{name}/members/{user}": {
+      "put": {
+        "summary": "put a user in a group (static mode)",
+        "responses": {
+          "204": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      },
+      "delete": {
+        "summary": "take a user out of a group (static mode)",
+        "responses": {
+          "204": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/grants": {
+      "get": {
+        "summary": "every grant",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "manage"
+      },
+      "put": {
+        "summary": "grant a group permissions on a prefix; perms [] takes the grant back",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "group",
+                  "prefix",
+                  "perms"
+                ],
+                "properties": {
+                  "group": {
+                    "type": "string"
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "perms": {
+                    "type": "array"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "manage"
+      }
+    },
+    "/policies": {
+      "get": {
+        "summary": "every review policy",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "manage"
+      },
+      "put": {
+        "summary": "set a prefix's review policy: optional, required or inherit",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "prefix",
+                  "review"
+                ],
+                "properties": {
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "review": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "manage"
+      }
+    },
+    "/tokens": {
+      "get": {
+        "summary": "the API tokens",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      },
+      "post": {
+        "summary": "make an API token; the token is returned once",
+        "responses": {
+          "201": {
+            "description": "made"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "user",
+                  "scope"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "user": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "prefix": {
+                    "type": "string"
+                  },
+                  "expiresAt": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/tokens/{name}": {
+      "delete": {
+        "summary": "remove an API token",
+        "responses": {
+          "204": {
+            "description": "removed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/publish": {
+      "post": {
+        "summary": "publish every target now",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/publish/{name}": {
+      "post": {
+        "summary": "publish one target now",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "admin"
+      }
+    },
+    "/proposals": {
+      "get": {
+        "summary": "one's proposals, and those waiting for one's review",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      },
+      "post": {
+        "summary": "start a proposal for a page, or save one's draft of it",
+        "responses": {
+          "201": {
+            "description": "saved"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "page",
+                  "format",
+                  "body",
+                  "base"
+                ],
+                "properties": {
+                  "page": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "base": {
+                    "type": "integer"
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "propose"
+      }
+    },
+    "/proposals/{id}": {
+      "get": {
+        "summary": "a proposal",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      },
+      "put": {
+        "summary": "change a proposal's text (its owner, or a reviewer while in review)",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      },
+      "delete": {
+        "summary": "discard a proposal",
+        "responses": {
+          "204": {
+            "description": "discarded"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      }
+    },
+    "/proposals/{id}/review": {
+      "post": {
+        "summary": "a proposal: ask for review",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      }
+    },
+    "/proposals/{id}/withdraw": {
+      "post": {
+        "summary": "a proposal: withdraw from review",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      }
+    },
+    "/proposals/{id}/rebase": {
+      "post": {
+        "summary": "a proposal: take the current revision as the base",
+        "responses": {
+          "200": {
+            "description": "done"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      }
+    },
+    "/proposals/{id}/publish": {
+      "post": {
+        "summary": "a proposal: publish (its owner where review is optional, else a reviewer)",
+        "responses": {
+          "200": {
+            "description": "done"
+          },
+          "412": {
+            "description": "the page changed since the base: rebase"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "x-lore-scope": "read"
+      }
+    }
+  }
+}

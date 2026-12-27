@@ -1,0 +1,14 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .message }}<p class="lore-notice" role="alert">{{ .message | html }}</p>
+{{ end }}<p>A file is a page of its own: its name is the file's, its extension says its type (<code>Project1/schema.png</code>). A page embeds an image with <code>![what it shows](./schema.png)</code> and links to any file with <code>[the report](./Report.pdf)</code>. At most {{ .maxMb | html }} MB.</p>
+<form class="lore-form" method="post" action="{{ .action | html }}" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<input type="hidden" name="base_rev" value="{{ .baseRev | html }}">
+{{ if not .name }}<p><label for="lore-file-name">Name</label><br>
+<input id="lore-file-name" name="name" required placeholder="Project1/schema.png"></p>
+{{ end }}<p><label for="lore-file">File</label><br>
+<input id="lore-file" name="file" type="file" required></p>
+<p><label for="lore-comment">What changed</label>
+<input id="lore-comment" name="comment" maxlength="300"></p>
+<p class="lore-buttons"><button type="submit">Upload</button>{{ if .name }} <a href="{{ .pageUrl | html }}">Cancel</a>{{ end }}</p>
+</form>{{ end }}

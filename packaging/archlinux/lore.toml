@@ -1,0 +1,26 @@
+# lore's settings, for lore.service. Every key is listed in the manual
+# (Configuration) and in lore(1); each can also be a LORE_* variable in
+# /etc/lore/lore.env. The database's connection string goes into
+# /etc/lore/database, never here.
+
+# mode = "static"          # or "sso", behind a reverse proxy
+# read = "public"          # or "signed-in"
+# archived = false         # true: read only, nobody edits
+# base_url = "https://wiki.example.org"
+# front_page = "Home"
+# title = ""
+# theme = "nordic"
+# pdf_font = "/usr/share/fonts/TTF/DejaVuSans.ttf"   # ttf-dejavu
+
+# [files]
+# max_mb = 10              # the largest upload
+# strip_metadata = true    # drop a photo's place and camera
+
+# mode = "oidc" signs in through an OpenID Connect provider (the client
+# secret goes into /etc/lore/lore.env as LORE_OIDC_CLIENT_SECRET):
+# [oidc]
+# issuer = "https://auth.example.org"
+# client_id = "lore"
+
+# [metrics]
+# enabled = false          # true: Prometheus metrics at /metrics, open to anyone

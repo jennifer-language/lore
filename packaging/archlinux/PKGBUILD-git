@@ -1,0 +1,87 @@
+# Maintainer: mplx <mplx@jennifer-lang.dev>
+#
+# lore from the tip of main, with the same layout and service as PKGBUILD.
+#
+# `jennifer-bin` and `jennifer-git` both provide an unversioned `jennifer`, so
+# the sources' floor (`# pragma-jennifer-version: >=0.31.0`) cannot be written
+# here as `jennifer>=0.31.0`: it would be unsatisfiable. The interpreter checks
+# the pragma at load time instead.
+
+_pkgname=lore
+pkgname=lore-git
+pkgver=0.1.0.r0.g0000000
+pkgrel=1
+pkgdesc='A small wiki in an SQL database: Markdown, MyST and reStructuredText pages, review, exports, an API'
+arch=('any')
+url='https://github.com/jennifer-language/lore'
+license=('LGPL-3.0-only')
+depends=('jennifer')
+makedepends=('git')
+optdepends=(
+	'postgresql: the database, on the same machine'
+	'mariadb: the database, on the same machine'
+	'ttf-dejavu: a font for PDFs with any Unicode text (pdf_font)'
+	'git: publish targets in git repositories'
+)
+provides=("${_pkgname}=${pkgver%%.r*}")
+conflicts=("${_pkgname}")
+backup=('etc/lore/lore.toml' 'etc/lore/lore.env')
+install=lore.install
+source=("${_pkgname}::git+${url}.git")
+# A git source is verified by its ref, not by a hash of a tarball.
+sha256sums=('SKIP')
+
+pkgver() {
+	cd "${srcdir}/${_pkgname}"
+
+	# The newest release tag plus the commits since: 0.1.0.r12.g1a2b3c4. Tags are
+	# plain semver, so there is no `v` to strip.
+	git describe --long --tags --abbrev=7 --match '[0-9]*.[0-9]*.[0-9]*' |
+		sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+	cd "${srcdir}/${_pkgname}"
+
+	# The decks lore imports are not in git: jvc vendors them at the commits
+	# camcorder.lock pins (jvc itself is cloned when it is not installed). The
+	# one step that fetches.
+	scripts/vendor.sh
+}
+
+check() {
+	cd "${srcdir}/${_pkgname}"
+
+	# Without LORE_TEST_DATABASE the suites skip their database parts, so this
+	# is safe in a clean chroot.
+	scripts/test.sh
+	jennifer lint bin/lore src/*.j
+	bin/lore --version
+}
+
+package() {
+	cd "${srcdir}/${_pkgname}"
+
+	install -Dm755 bin/lore "${pkgdir}/usr/share/${_pkgname}/bin/lore"
+	install -Dm644 deck.toml "${pkgdir}/usr/share/${_pkgname}/deck.toml"
+	install -Dm644 camcorder.lock "${pkgdir}/usr/share/${_pkgname}/camcorder.lock"
+
+	# The test overlays are not shipped: nothing imports them at run time.
+	local f
+	while IFS= read -r f; do
+		install -Dm644 "$f" "${pkgdir}/usr/share/${_pkgname}/$f"
+	done < <(find src templates static vendor -type f ! -name '*_test.j' | LC_ALL=C sort)
+
+	install -dm755 "${pkgdir}/usr/bin"
+	ln -s "/usr/share/${_pkgname}/bin/lore" "${pkgdir}/usr/bin/${_pkgname}"
+
+	install -Dm644 packaging/archlinux/lore.service "${pkgdir}/usr/lib/systemd/system/lore.service"
+	install -Dm644 packaging/archlinux/lore.sysusers "${pkgdir}/usr/lib/sysusers.d/lore.conf"
+	install -Dm644 packaging/archlinux/lore.toml "${pkgdir}/etc/lore/lore.toml"
+	install -Dm600 packaging/archlinux/lore.env "${pkgdir}/etc/lore/lore.env"
+
+	install -Dm644 packaging/man/lore.1 "${pkgdir}/usr/share/man/man1/lore.1"
+	install -Dm644 LICENSE.md "${pkgdir}/usr/share/licenses/${_pkgname}/LICENSE.md"
+	install -Dm644 README.md CHANGELOG.md -t "${pkgdir}/usr/share/doc/${_pkgname}"
+	cp -a docs "${pkgdir}/usr/share/doc/${_pkgname}/"
+}

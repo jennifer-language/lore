@@ -1,0 +1,34 @@
+#!/usr/bin/env -S jennifer run
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+# pragma-jennifer-version: >=0.31.0
+
+/**
+ * The lore launcher: says where lore is installed and hands the command line
+ * to `src/lore.j`. The path is resolved through symlinks first, so
+ * `/usr/bin/lore` linked onto `/usr/share/lore/bin/lore` finds the templates
+ * beside the real file.
+ * @module lore
+ * @author mplx <mplx@jennifer-lang.dev>
+ * @license LGPL-3.0-only
+ */
+use fs;
+use os;
+use path;
+
+import "../src/lore.j" as lore;
+
+# appDir is the install root: `bin/lore` -> `bin` -> the root.
+func appDir(invoked as string) as string {
+    def real as string init $invoked;
+    try {
+        $real = fs.realpath($invoked);
+    } catch (e) {
+        if ($e.kind != "fs") {
+            throw $e;
+        }
+    }
+    return path.dir(path.dir($real));
+}
+
+exit lore.run(appDir(os.ARGS[0]), os.ARGS);

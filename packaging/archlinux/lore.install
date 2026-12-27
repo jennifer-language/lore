@@ -1,0 +1,26 @@
+# shellcheck shell=bash
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+#
+# pacman's install hooks for lore: what to do after installing or upgrading.
+
+post_install() {
+	cat <<'NOTE'
+lore: before starting lore.service, put the database's connection string
+into /etc/lore/database (as root, mode 0600), for example
+    postgres://lore:secret@localhost/lore
+then create the tables and the first admin, and start the service:
+    sudo env LORE_CONFIG=/etc/lore/lore.toml LORE_DATABASE_FILE=/etc/lore/database lore init
+    sudo systemctl enable --now lore
+NOTE
+}
+
+post_upgrade() {
+	cat <<'NOTE'
+lore: if this release changes the database tables, lore.service refuses to
+start until they are updated. lore init does that and leaves the pages and
+users alone:
+    sudo env LORE_CONFIG=/etc/lore/lore.toml LORE_DATABASE_FILE=/etc/lore/database lore init
+    sudo systemctl restart lore
+NOTE
+}

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+#
+# Traefik's routes for compose.sso.yaml. Every request to the wiki goes
+# through Authelia; the client's own Remote-* headers are dropped first, so
+# only Authelia's answer reaches lore.
+http:
+  routers:
+    wiki:
+      rule: Host(`wiki.lore.test`)
+      entryPoints: [websecure]
+      service: lore
+      middlewares: [drop-identity, authelia]
+      tls: {}
+    auth:
+      rule: Host(`auth.lore.test`)
+      entryPoints: [websecure]
+      service: authelia
+      tls: {}
+
+  middlewares:
+    drop-identity:
+      headers:
+        customRequestHeaders:
+          Remote-User: ""
+          Remote-Groups: ""
+          Remote-Email: ""
+          Remote-Name: ""
+    authelia:
+      forwardAuth:
+        address: http://authelia:9091/api/authz/forward-auth
+        trustForwardHeader: true
+        authResponseHeaders: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
+
+  services:
+    lore:
+      loadBalancer:
+        servers:
+          - url: http://lore:8080
+    authelia:
+      loadBalancer:
+        servers:
+          - url: http://authelia:9091

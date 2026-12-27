@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+#
+# The quick start: lore and PostgreSQL.
+#
+#   (umask 077; openssl rand -hex 24 > db_password)
+#   docker compose up
+#
+# then http://localhost:8080. lore reaches the database over its Unix socket
+# on a shared volume, so the database has no port at all, and a socket needs
+# no TLS. db_password is PostgreSQL's own password (for TCP, which nothing
+# here uses), kept out of git.
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lore
+      POSTGRES_DB: lore
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - db-socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lore", "-d", "lore"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  lore:
+    image: ghcr.io/jennifer-language/lore:latest
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LORE_DATABASE: "host=/var/run/postgresql user=lore dbname=lore"
+      # Apply schema migrations at start; into an empty wiki, write the front
+      # page and add the admin user named here, whose generated password is
+      # printed once (docker compose logs lore).
+      LORE_MIGRATE: "1"
+      LORE_INIT_ADMIN: admin
+    volumes:
+      - db-socket:/var/run/postgresql
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+secrets:
+  db_password:
+    file: ./db_password
+
+volumes:
+  db-data:
+  db-socket:

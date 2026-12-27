@@ -1,0 +1,46 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .message }}<p class="lore-notice" role="status">{{ .message | html }}</p>
+{{ end }}<p>Permissions are granted to groups, for the whole wiki (an empty prefix) or for the pages under a prefix (<code>Handbook/</code>). They decide who may change pages; everyone who may read the wiki reads all of it.</p>
+<table class="lore-history">
+<thead><tr><th>Group</th><th>Members</th><th>Grants</th></tr></thead>
+<tbody>
+{{ range .groups }}<tr><td><strong>{{ .name | html }}</strong>{{ if .description }}<br><span class="lore-meta">{{ .description | html }}</span>{{ end }}</td><td>{{ if $.keepsMembers }}{{ range .members }}{{ . | html }}<br>{{ else }}<span class="lore-meta">none</span>{{ end }}{{ else }}<span class="lore-meta">kept by the sign-in portal</span>{{ end }}</td><td>{{ range .grants }}{{ . | html }}<br>{{ else }}<span class="lore-meta">none</span>{{ end }}</td></tr>
+{{ end }}</tbody>
+</table>
+<h2>Review</h2>
+{{ if .policies }}<ul class="lore-list">{{ range .policies }}<li>{{ . | html }}</li>{{ end }}</ul>{{ else }}<p class="lore-meta">Review is optional everywhere.</p>{{ end }}
+{{ if .admin }}<p><a href="{{ .root | html }}audit">Purges and anonymizations</a></p>
+<h2>Groups</h2>
+<form class="lore-form" method="post" action="{{ .root | html }}groups">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<input type="hidden" name="action" value="add-group">
+<p><label for="lore-group">New group</label><br>
+<input id="lore-group" name="group" required> <label for="lore-description">for</label> <input id="lore-description" name="description">
+<button type="submit">Add</button></p>
+</form>
+<form class="lore-form" method="post" action="{{ .root | html }}groups">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<input type="hidden" name="action" value="remove-group">
+<p><label for="lore-gone">Remove the group</label> <input id="lore-gone" name="group" required>
+<button type="submit">Remove</button></p>
+</form>
+{{ if .keepsMembers }}<form class="lore-form" method="post" action="{{ .root | html }}groups">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<p><label for="lore-member">User</label> <input id="lore-member" name="user" required>
+<label for="lore-member-group">group</label> <input id="lore-member-group" name="group" required>
+<button type="submit" name="action" value="add-member">Add to the group</button>
+<button type="submit" name="action" value="remove-member">Take out of the group</button></p>
+</form>
+{{ end }}{{ end }}<h2>Grants and review</h2>
+<form class="lore-form" method="post" action="{{ .root | html }}groups">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<p><label for="lore-grant-group">Group</label> <input id="lore-grant-group" name="group">
+<label for="lore-prefix">prefix</label> <input id="lore-prefix" name="prefix" placeholder="Handbook/">
+<label for="lore-perms">permissions</label> <input id="lore-perms" name="perms" placeholder="edit, review"></p>
+<p class="lore-buttons"><button type="submit" name="action" value="grant">Grant</button>
+<button type="submit" name="action" value="revoke">Take back the group's grant on the prefix</button></p>
+<p><label for="lore-review">Review on the prefix</label>
+<select id="lore-review" name="review"><option value="optional">optional</option><option value="required">required</option><option value="inherit">as above it</option></select>
+<button type="submit" name="action" value="policy">Set</button></p>
+</form>
+<p class="lore-meta">Permissions: propose, edit, review, manage, admin. A manager grants, on their prefix, only what they hold there.</p>{{ end }}

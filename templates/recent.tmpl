@@ -1,0 +1,8 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .feed }}<p><a href="{{ .root | html }}recent.xml">The feed</a></p>
+{{ end }}{{ if .rows }}<table class="lore-history">
+<thead><tr><th>Saved</th><th>Page</th><th>Revision</th>{{ if .authors }}<th>By</th>{{ end }}<th>Comment</th><th>Size</th></tr></thead>
+<tbody>
+{{ range .rows }}<tr><td>{{ .when | html }}</td><td><a href="{{ .pageUrl | html }}">{{ .page | html }}</a></td><td><a href="{{ .url | html }}">{{ .rev | html }}</a></td>{{ if $.authors }}<td>{{ .author | html }}</td>{{ end }}<td>{{ .comment | html }}</td><td class="lore-meta">{{ .delta | html }}</td></tr>
+{{ end }}</tbody>
+</table>{{ else }}<p class="lore-meta">Nothing has changed yet.</p>{{ end }}{{ end }}

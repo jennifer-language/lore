@@ -1,0 +1,255 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+#
+# Tag-triggered release, in the shape grimoire's takes. Publishes to GitHub
+# Releases, each file with a sidecar `.sha256`:
+#
+#   lore-<version>.tar.gz             the runtime tree, unpack and run
+#   lore-<pkgver>-1-any.pkg.tar.zst   Arch (<pkgver> is <version> without its
+#                                     `-`, see the PKGBUILD)
+#
+# plus the PKGBUILD with its checksum filled in and its lore.install, for an
+# AUR maintainer to commit as they are. No .deb yet.
+#
+# lore is architecture-independent Jennifer source: one tarball and one
+# package serve every platform the interpreter runs on. The Arch package is
+# assembled from the tarball the release ships, so the two cannot disagree.
+#
+# The notes are `packaging/OVERVIEW.md`, how to install this version, and the
+# release's section of CHANGELOG.md (which holds only the current release; the
+# earlier ones live in their tags' notes).
+#
+# The image is published by `docker.yml` and the manual by `pages.yml`, both
+# on the same tag; this workflow waits for neither. It waits for `version.yml`
+# (the tag and the version in the files are one number) and `test.yml`.
+
+name: release
+
+on:
+  push:
+    tags: ["[0-9]*"]
+  # Releases an existing tag again: the files are rebuilt and replaced, the
+  # notes rewritten. The packaging comes from the branch this runs on, the
+  # files packaged from the tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the existing tag to release
+        required: true
+
+# Read-only by default; only the publish job may write.
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  # The release test.yml and the Dockerfile pin.
+  JENNIFER_TAG: "0.31.0"
+
+jobs:
+  version:
+    uses: ./.github/workflows/version.yml
+    with:
+      tag: ${{ github.event.inputs.tag || '' }}
+
+  tests:
+    uses: ./.github/workflows/test.yml
+
+  tarball:
+    name: Tarball
+    needs: [version, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the packaging
+        uses: actions/checkout@v4
+
+      # Full history: the tag's own commit date stamps every archive member.
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          path: tree
+          fetch-depth: 0
+
+      # The decks are not in git: vendor them into the tag's tree at the
+      # commits its camcorder.lock pins.
+      - name: Vendor the tag's decks
+        run: |
+          set -eu
+          scripts/ci-git-image.sh jennifer-git:release "${JENNIFER_TAG}"
+          JENNIFER="docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD/tree:/work jennifer-git:release" \
+            tree/scripts/vendor.sh
+
+      - name: Build the tarball
+        run: |
+          set -eu
+          version="${TAG#v}"
+          # The tagged commit's date on every member, so rebuilding the tag
+          # gives the same bytes and the published checksum stays meaningful.
+          SOURCE_DATE_EPOCH="$(git -C tree log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          scripts/build-tarball.sh "$version" release tree
+          ls -l release
+
+      # The tarball runs: its launcher and every module load in the
+      # interpreter it is released for.
+      - name: Smoke-test the tarball
+        run: |
+          set -eu
+          version="${TAG#v}"
+          mkdir smoke && tar -C smoke -xzf "release/lore-$version.tar.gz"
+          # From inside it: src/*.j must name the tarball's files, which are
+          # without the tests.
+          cd "smoke/lore-$version"
+          docker run --rm -v "$PWD:/work" "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            run bin/lore --version
+          docker run --rm -v "$PWD:/work" "ghcr.io/jennifer-language/jennifer:${JENNIFER_TAG}" \
+            lint bin/lore src/*.j
+
+      - name: Upload
+        if: github.server_url == 'https://github.com'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: release/
+          if-no-files-found: error
+
+  arch:
+    name: Arch package
+    needs: tarball
+    # The package feeds the GitHub release only, and the archlinux container
+    # has no node for the JavaScript actions under Forgejo's runner.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install git
+        run: pacman -Sy --noconfirm --needed git
+
+      - name: Check out the packaging
+        uses: actions/checkout@v4
+
+      - name: Fetch the tarball
+        uses: actions/download-artifact@v4
+        with:
+          name: tarball
+          path: release
+
+      - name: Build the package
+        run: |
+          set -eu
+          version="${TAG#v}"
+          sum="$(sha256sum "release/lore-$version.tar.gz" | cut -d' ' -f1)"
+          mkdir -p build
+          # pacman's pkgver cannot hold a `-`: 0.2.0-rc.1 becomes 0.2.0rc.1.
+          pkgver="$(printf '%s\n' "$version" | sed 's/-//g')"
+          sed -e "s/^_tag=.*/_tag=$version/" \
+              -e "s/^pkgver=.*/pkgver=$pkgver/" \
+              -e "s/^sha256sums=.*/sha256sums=('$sum')/" \
+              packaging/archlinux/PKGBUILD > build/PKGBUILD
+          cp packaging/archlinux/lore.install build/
+          # makepkg finds the source in the build directory and skips the
+          # download, so the package holds the exact bytes the release ships.
+          cp "release/lore-$version.tar.gz" build/
+          useradd -m builder
+          chown -R builder build
+          # --nodeps because `jennifer` is not in any Arch repository yet;
+          # --nocheck for the same reason (check() runs the interpreter). The
+          # tarball job ran the same lint.
+          sudo -u builder bash -c "cd '$GITHUB_WORKSPACE/build' && makepkg --nodeps --nocheck"
+          mkdir -p out
+          cp build/*.pkg.tar.zst build/PKGBUILD build/lore.install out/
+          (cd out && for f in *.pkg.tar.zst; do sha256sum "$f" > "$f.sha256"; done)
+          ls -l out
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    if: github.server_url == 'https://github.com'
+    needs: [tarball, arch]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Collect the files
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Compose the release notes
+        run: |
+          set -eu
+          version="${TAG#v}"
+          pkgver="$(printf '%s\n' "$version" | sed 's/-//g')"
+          {
+            # The blurb, without its HTML comment.
+            sed '/^<!--/,/-->$/d' packaging/OVERVIEW.md
+            echo
+            echo "## Install"
+            echo
+            echo "Arch, beside a \`jennifer\` package (then see \`lore(1)\` and"
+            echo "\`systemctl enable --now lore\`):"
+            echo
+            echo '```sh'
+            echo "sudo pacman -U lore-${pkgver}-1-any.pkg.tar.zst"
+            echo '```'
+            echo
+            echo "A container:"
+            echo
+            echo '```sh'
+            echo "docker pull ghcr.io/jennifer-language/lore:$version"
+            echo '```'
+            echo
+            echo "Anywhere else, unpack and run it in place:"
+            echo
+            echo '```sh'
+            echo "tar xzf lore-${version}.tar.gz"
+            echo "lore-${version}/bin/lore serve --migrate"
+            echo '```'
+            echo
+            echo "lore needs Jennifer at the floor \`deck.toml\` sets and a database:"
+            echo "PostgreSQL, MySQL 8 or MariaDB. Every file ships a sidecar"
+            echo "\`.sha256\`; the tarball is reproducible."
+            echo
+            echo "## Changes"
+            echo
+            # CHANGELOG.md holds the current release only: everything after
+            # its first second-level heading.
+            sed -n '/^## /,$p' CHANGELOG.md | sed '1d'
+          } > notes.md
+          echo "--- notes.md ---"
+          cat notes.md
+          ls -l release
+
+      # An existing release is edited, its files replaced; a prerelease tag
+      # (0.2.0-rc.1) makes a prerelease.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          prerelease=false
+          case "$TAG" in
+              *-*) prerelease=true ;;
+          esac
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "lore $TAG" --notes-file notes.md \
+              --prerelease="$prerelease"
+            gh release upload "$TAG" --clobber release/*
+          else
+            gh release create "$TAG" --title "lore $TAG" --notes-file notes.md \
+              --prerelease="$prerelease" --verify-tag release/*
+          fi

@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LGPL-3.0-only -->
+<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jennifer's Lore - a small wiki in an SQL database</title>
+<meta name="description" content="Jennifer's Lore is a wiki written in Jennifer: Markdown, MyST and reStructuredText pages with every revision in PostgreSQL or MySQL, review, exports to files, a static site and PDF books, and a JSON API.">
+<link rel="canonical" href="https://jennifer-language.github.io/lore/">
+<style>
+:root {
+  --bg: #f7f9f6;
+  --surface: #ffffff;
+  --text: #1b2421;
+  --muted: #56635e;
+  --line: #dde4df;
+  --accent: #2f6f5a;
+  --accent-ink: #ffffff;
+  --glow: #b5832a;
+  --code-bg: #eef2ee;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101614;
+    --surface: #18201d;
+    --text: #e6eeea;
+    --muted: #9cb0a8;
+    --line: #283430;
+    --accent: #72c7a6;
+    --accent-ink: #101614;
+    --glow: #e2b45a;
+    --code-bg: #0c1110;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+header.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; gap: 16px; flex-wrap: wrap; }
+.mark { font-weight: 700; letter-spacing: .02em; text-decoration: none; color: var(--text); font-size: 1.05rem; }
+.mark span { color: var(--accent); }
+nav.top a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: .95rem; }
+nav.top a:hover { color: var(--text); }
+.hero { padding: 56px 0 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; color: var(--glow); font-weight: 600; margin: 0 0 12px; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; margin: 0 0 18px; letter-spacing: -.01em; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .94rem; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:hover { filter: brightness(1.06); }
+pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; overflow-x: auto; font: 14.5px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+pre .c { color: var(--muted); }
+pre .p { color: var(--glow); user-select: none; }
+h2 { font-size: 1.6rem; margin: 0 0 22px; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 64px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+.card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: .97rem; }
+.word { border-left: 3px solid var(--glow); padding: 4px 0 4px 20px; margin: 0 0 64px; color: var(--muted); font-style: italic; max-width: 46em; }
+.siblings { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 64px; }
+.sibling { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px 26px; }
+.sibling h3 { margin: 0 0 6px; }
+.sibling p { margin: 0 0 14px; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: .9rem; }
+footer a { color: var(--muted); }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding-top: 28px; }
+  .features { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  nav.top a { margin-left: 12px; }
+  .features, .siblings { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="./">Jennifer's <span>Lore</span></a>
+    <nav class="top">
+      <a href="docs/">Docs</a>
+      <a href="docs/lore.pdf">PDF</a>
+      <a href="https://github.com/jennifer-language/lore">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">A wiki, written in Jennifer</p>
+      <h1>What a team knows,<br><em>kept</em> and shared.</h1>
+      <p class="lede">Jennifer's Lore is a small wiki in an SQL database. Pages are written in Markdown, MyST or reStructuredText, every revision is kept, and the whole wiki comes out again as files, a static site or a PDF book, whenever you like.</p>
+      <div class="cta">
+        <a class="btn primary" href="docs/">Read the manual</a>
+        <a class="btn" href="docs/installation.html">Install</a>
+        <a class="btn" href="docs/lore.pdf">PDF</a>
+        <a class="btn" href="docs/api.html">API</a>
+      </div>
+    </div>
+    <pre><span class="c"># the quick start: lore and PostgreSQL</span>
+<span class="p">$</span> git clone https://github.com/jennifer-language/lore
+<span class="p">$</span> cd lore
+<span class="p">$</span> (umask 077; openssl rand -hex 24 > db_password)
+<span class="p">$</span> docker compose up
+
+<span class="c"># or on Arch, as a service</span>
+<span class="p">$</span> sudo pacman -U lore-*-any.pkg.tar.zst
+<span class="p">$</span> sudo systemctl enable --now lore</pre>
+  </section>
+
+  <h2>What a wiki gets</h2>
+  <section class="features">
+    <div class="card"><h3>Three formats</h3><p>Markdown, MyST or reStructuredText, chosen per page and switched with a conversion that says what the new format cannot hold.</p></div>
+    <div class="card"><h3>Every revision</h3><p>In PostgreSQL, MySQL or MariaDB, with history, restore, moves that leave redirects, and a check for anything changed behind lore's back.</p></div>
+    <div class="card"><h3>Drafts and review</h3><p>Save a draft, ask for a review, proofread someone else's text; a part of the wiki can require review before anything is published.</p></div>
+    <div class="card"><h3>Folders and permissions</h3><p>Pages in folders with relative links, groups granted rights on parts of the wiki, a personal space for everyone; or users and groups from your sign-in portal.</p></div>
+    <div class="card"><h3>Out again, any time</h3><p>Source files, a static HTML site in the wiki's look, a PDF, DOCX or ODT book; published to a folder or a git repository after every change.</p></div>
+    <div class="card"><h3>An API and metrics</h3><p>A JSON API with scoped tokens and revisions as ETags, an OpenAPI description, and Prometheus metrics when you ask for them.</p></div>
+  </section>
+
+  <h2>Its siblings</h2>
+  <section class="siblings">
+    <div class="sibling">
+      <h3>Jennifer's Grimoire</h3>
+      <p>Markdown in, a documentation site and a PDF out. The same themes as Lore, for the documentation that lives in a repository.</p>
+      <a class="btn" href="https://grimoire.jennifer-lang.dev/">Meet Jennifer's Grimoire</a>
+    </div>
+    <div class="sibling">
+      <h3>Jennifer's Cantrip</h3>
+      <p>The same Markdown and the same themes, made into a slideshow and a PDF of slides.</p>
+      <a class="btn" href="https://cantrip.jennifer-lang.dev/">Meet Jennifer's Cantrip</a>
+    </div>
+  </section>
+
+  <p class="word">Lore is what a people knows and hands on: the stories, the skills and the reasons, told and retold until someone writes them down. The word is Old English <em>lar</em>, teaching, the same root as <em>learn</em>. This one is written down from the start, and keeps every telling.</p>
+
+  <footer>
+    Jennifer's Lore is written in <a href="https://jennifer-lang.dev/">Jennifer</a> and released under the LGPL-3.0.
+    - <a href="docs/">Manual</a>
+    - <a href="https://github.com/jennifer-language/lore">Source</a>
+  </footer>
+</div>
+</body>
+</html>

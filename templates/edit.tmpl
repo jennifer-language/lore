@@ -1,0 +1,28 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+<p class="lore-notice" id="lore-presence" role="status"{{ if not .editing }} hidden{{ end }} data-url="{{ .presenceUrl | html }}">{{ .editing | html }}</p>
+{{ if .notice }}<p class="lore-notice" role="status">{{ .notice | html }}</p>
+{{ end }}{{ if .losses }}<div class="lore-notice"><p>The new format cannot hold everything; this was left out:</p>
+<ul>{{ range .losses }}<li>{{ . | html }}</li>{{ end }}</ul>
+<p>Check the converted text below, then save it.</p></div>
+{{ end }}{{ if .problems }}<div class="lore-notice"><p>The text has problems; it can still be saved:</p>
+<ul>{{ range .problems }}<li>{{ . | html }}</li>{{ end }}</ul></div>
+{{ end }}{{ if .current }}<details class="lore-current" open><summary>Revision {{ .currentRev | html }}{{ if .currentAuthor }}, by {{ .currentAuthor | html }}{{ end }}, the current text</summary>
+<textarea class="lore-text" readonly rows="12" aria-label="The current text">{{ .current | html }}</textarea></details>
+{{ end }}<form class="lore-edit" method="post" action="{{ .action | html }}" data-preview="{{ .previewUrl | html }}">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<input type="hidden" name="base_rev" value="{{ .baseRev | html }}">
+<input type="hidden" name="text_format" value="{{ .textFormat | html }}">
+<p><label for="lore-format">Format</label>
+<select id="lore-format" name="format">{{ range .formats }}<option value="{{ .value | html }}"{{ if .selected }} selected{{ end }}>{{ .value | html }}</option>{{ end }}</select>
+<span class="lore-meta">Choosing another format converts the text when you preview or save.</span></p>
+<p><label for="lore-body">Text</label><br>
+<textarea class="lore-text" id="lore-body" name="body" rows="24">{{ .body | html }}</textarea></p>
+<p><label for="lore-comment">What changed</label>
+<input id="lore-comment" name="comment" maxlength="300" value="{{ .comment | html }}"></p>
+<p class="lore-buttons"><button type="submit" name="action" value="preview">Preview</button>
+{{ range .buttons }}<button type="submit" name="action" value="{{ .value | html }}">{{ .label | html }}</button>
+{{ end }}<a href="{{ .pageUrl | html }}">Cancel</a></p>
+</form>
+{{ if .previewHtml }}<section class="lore-preview" aria-label="Preview">
+{{ .previewHtml }}
+</section>{{ else }}<section class="lore-preview" id="lore-live" aria-label="Preview" aria-live="polite" hidden></section>{{ end }}{{ end }}

@@ -1,0 +1,48 @@
+{{/* The page around every other template. Every value is printed through
+     | html; .bodyHtml and .previewHtml, which doctree already escaped, are
+     the exceptions. */}}<!doctype html>
+<html lang="{{ .lang | html }}"{{ if .mode }} data-theme="{{ .mode | html }}"{{ end }}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ .title | html }}</title>
+<link rel="stylesheet" href="{{ .root | html }}static/theme.css">
+<link rel="stylesheet" href="{{ .root | html }}static/lore.css">
+<script src="{{ .root | html }}static/lore.js"></script>
+</head>
+<body>
+<a class="lore-skip" href="#content">Skip to the page</a>
+<header class="lore-header">
+<a class="lore-brand" href="{{ .frontUrl | html }}">{{ .frontPage | html }}</a>
+<nav class="lore-nav" aria-label="Wiki">
+<a href="{{ .allUrl | html }}">All pages</a>
+<a href="{{ .recentUrl | html }}">Recent changes</a>
+{{ if not .exported }}<a href="{{ .missingUrl | html }}">Missing pages</a>
+{{ end }}{{ if .user }}<a href="{{ .root | html }}proposals">Proposals</a>
+{{ end }}{{ if .canManage }}<a href="{{ .root | html }}groups">Groups</a>
+{{ end }}
+</nav>
+{{ if .user }}<form class="lore-account" method="post" action="{{ .root | html }}logout">
+{{ if .passwords }}<a href="{{ .root | html }}password">{{ .user | html }}</a>{{ else }}<span>{{ .user | html }}</span>{{ end }}
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<button type="submit">Sign out</button>
+</form>
+{{ else }}{{ if .signIn }}<a class="lore-account" href="{{ .root | html }}login">Sign in</a>
+{{ end }}{{ end }}
+<form class="lore-search" role="search" method="get" action="{{ .searchUrl | html }}"{{ if .searchIndex }} data-index="{{ .searchIndex | html }}"{{ end }}>
+<input name="q" type="search" aria-label="Search the wiki" placeholder="Search" value="{{ .query | html }}">
+{{ if .folder }}{{ if not .exported }}<label class="lore-within"><input type="checkbox" name="prefix" value="{{ .folder | html }}"> in {{ .folder | html }}</label>
+{{ end }}{{ end }}</form>
+<div class="lore-modes" id="lore-modes" role="radiogroup" aria-label="Colour mode" hidden>
+<button type="button" role="radio" aria-checked="false" data-mode="light" title="Light" aria-label="Light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+<button type="button" role="radio" aria-checked="false" data-mode="auto" title="Match the system" aria-label="Match the system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+<button type="button" role="radio" aria-checked="false" data-mode="dark" title="Dark" aria-label="Dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+</div>
+</header>
+{{ if .archived }}<p class="lore-notice lore-archived" role="note">{{ .archived | html }}</p>
+{{ end }}<main id="content">
+{{ block "content" . }}{{ end }}
+</main>
+<footer class="lore-footer">{{ block "footer" . }}<a href="https://github.com/jennifer-language/lore">Jennifer's Lore</a>{{ end }}</footer>
+</body>
+</html>

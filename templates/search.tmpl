@@ -1,0 +1,13 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+<form class="lore-form" role="search" method="get" action="{{ .root | html }}search">
+<p><label for="lore-q">Words to find</label><br>
+<input id="lore-q" name="q" type="search" value="{{ .query | html }}" autofocus>
+<button type="submit">Search</button></p>
+{{ if .within }}<p><label><input type="checkbox" name="prefix" value="{{ .within | html }}" checked> only in {{ .within | html }}</label></p>
+{{ end }}
+</form>
+{{ if .message }}<p class="lore-notice">{{ .message | html }}</p>
+{{ end }}{{ if .results }}<ol class="lore-results">
+{{ range .results }}<li><a href="{{ .url | html }}">{{ .label | html }}</a>{{ if .note }} <span class="lore-meta">{{ .note | html }}</span>{{ end }}<br>
+<span class="lore-snippet">{{ .snippet | html }}</span></li>
+{{ end }}</ol>{{ end }}{{ end }}

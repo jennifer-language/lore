@@ -1,0 +1,12 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .message }}<p class="lore-notice" role="alert">{{ .message | html }}</p>
+{{ end }}<p>The page goes; its history stays, and restoring a revision brings it back.</p>
+{{ if .linked }}<p>These pages link to it, and their links will show it missing:</p>
+<ul class="lore-list">{{ range .linked }}<li>{{ . | html }}</li>{{ end }}</ul>
+{{ end }}<form class="lore-form" method="post" action="{{ .action | html }}">
+<input type="hidden" name="csrf" value="{{ .csrf | html }}">
+<input type="hidden" name="base_rev" value="{{ .baseRev | html }}">
+<p><label for="lore-comment">Why</label><br>
+<input id="lore-comment" name="comment" maxlength="300"></p>
+<p class="lore-buttons"><button type="submit">Delete</button> <a href="{{ .pageUrl | html }}">Cancel</a></p>
+</form>{{ end }}

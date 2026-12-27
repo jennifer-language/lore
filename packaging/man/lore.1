@@ -1,0 +1,291 @@
+.\" SPDX-License-Identifier: LGPL-3.0-only
+.\" SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+.TH LORE 1 "2026" "lore" "User Commands"
+.SH NAME
+lore \- a small wiki in an SQL database
+.SH SYNOPSIS
+.B lore
+.RB [ \-c
+.IR FILE ]
+.I command
+.RI [ args ...]
+.br
+.B lore
+.RB [ \-\-version | \-h | \-\-help ]
+.SH DESCRIPTION
+.B lore
+is a wiki written in Jennifer. Pages are written in Markdown, MyST or
+reStructuredText and kept in an SQL database with every revision. Readers browse
+it; users sign in (or are signed in by a reverse proxy, in
+.B sso
+mode) to edit, propose changes for review, move, delete and restore pages.
+It exports the wiki as files, as a static site, and as a PDF, DOCX or ODT
+book, publishes those exports, and has a JSON API under
+.BR /api/v1 .
+.PP
+Every command reads
+.B lore.toml
+from the working directory, or the file
+.B \-\-config
+or
+.B LORE_CONFIG
+names, and the environment.
+.B lore
+.I command
+.B \-\-help
+lists a command's options.
+.SH OPTIONS
+.TP
+.BR \-c ", " \-\-config " \fIFILE\fR"
+The
+.B lore.toml
+to read.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.BR \-h ", " \-\-help
+Print the commands and exit.
+.SH COMMANDS
+.TP
+.B init
+Create the database tables, the front page and, in
+.B static
+mode, the first admin (named by
+.BR LORE_INIT_ADMIN ,
+else
+.BR admin ),
+printing its password once.
+.TP
+.B serve \fR[\fB\-\-migrate\fR] [\fB\-\-publish\fR]
+Serve the wiki on
+.BR LORE_LISTEN .
+.B \-\-migrate
+updates the database tables first; without it a database whose tables are
+not current is refused.
+.B \-\-publish
+keeps every publish target current.
+.TP
+.B health
+Ask the running server whether it is healthy (exit 0 when it is).
+.TP
+.B check \fR[\fB\-\-settings\fR]
+Look for damage: tables not current, revisions changed outside lore, pages
+out of step with their history, broken links, faulty templates. Exits 1 when
+it finds any.
+.B \-\-settings
+prints every setting and where it came from instead.
+.TP
+.B import source \fIDIR\fR
+Read a folder of
+.B .md
+and
+.B .rst
+files (such as a source export) into pages, and its other files into file
+pages.
+.TP
+.B import docx\fR|\fBodt \fIFILE\fR [\fB\-\-name\fR \fIPAGE\fR]
+Read a document into one Markdown page (named after the file unless
+.BR \-\-name ),
+its pictures into file pages under it.
+.TP
+.B import dokuwiki \fIDIR\fR [\fB\-\-prefix\fR \fIFOLDER\fR]
+Read a DokuWiki's
+.B data
+folder (its
+.B pages
+and
+.BR media )
+into Markdown pages and file pages, under
+.B \-\-prefix
+when given.
+.TP
+.B export source\fR|\fBhtml \fIOUT\fR
+Export the wiki into the new folder
+.IR OUT :
+each page as a file in its format
+.RB ( \-\-to " markdown"
+for CommonMark,
+.B \-\-lossy
+to drop what it cannot hold,
+.B \-\-bare
+without front matter), or a static site
+.RB ( \-\-strict
+fails on a missing page).
+.B \-\-with\-authors
+names who edited.
+.TP
+.B export pdf\fR|\fBdocx\fR|\fBodt \fIFILE\fR
+Export the wiki, or the pages under
+.BR \-\-prefix ,
+as one book.
+.B \-\-pdfa
+makes PDF/A\-2b (it needs
+.BR pdf_font );
+.B \-\-strict
+fails when the book would lose something.
+.TP
+.B publish \fR[\fINAME\fR]
+Publish one
+.B [[publish]]
+target of
+.BR lore.toml ,
+or every one.
+.TP
+.B user add\fR|\fBpasswd\fR|\fBremove\fR|\fBlist \fR[\fINAME\fR]
+Users of a
+.B static
+wiki.
+.B add
+takes
+.B \-\-role
+.BR read | edit | admin ;
+.B add
+and
+.B passwd
+print a generated password once, or read one with
+.BR \-\-password\-stdin .
+.B remove \-\-anonymize \-\-reason
+.I TEXT
+also replaces the user's name on every revision with a placeholder; it
+works in
+.B sso
+mode too.
+.TP
+.B group add\fR|\fBremove\fR|\fBlist\fR|\fBmembers\fR|\fBgrant\fR|\fBrevoke
+Groups and their permissions on page prefixes:
+.B group add
+.I NAME
+.B \-\-description
+.IR TEXT ,
+.B group grant
+.I NAME PREFIX PERMS
+(such as
+.BR edit,review ),
+.B group members
+.I NAME
+.B \-\-add
+.I USER
+.B \-\-remove
+.IR USER .
+.TP
+.B policy set \fIPREFIX\fR optional\fR|\fBrequired\fR|\fBinherit\fR, \fBpolicy list
+Where a change needs a review before it is published.
+.TP
+.B token add \fINAME\fR \fB\-\-user\fR \fIU\fR \fB\-\-scope\fR \fIS\fR [\fB\-\-prefix\fR \fIP\fR] [\fB\-\-expires\fR \fI90d\fR], \fBtoken list\fR, \fBtoken remove \fINAME\fR
+API tokens. A token acts as its user, narrowed to its scope
+.RB ( read ", " propose ", " edit ", " review ", " admin )
+and prefix; it is printed once, and only its hash is kept.
+.TP
+.B convert \fIPAGE\fR markdown\fR|\fBmyst\fR|\fBrst
+Save a page as a new revision in another format. What the new format cannot
+hold is listed, and the page is left as it is unless
+.B \-\-lossy
+drops it;
+.B \-\-comment
+sets the revision's comment.
+.TP
+.B purge \fIPAGE REV\fR \fB\-\-reason\fR \fITEXT\fR
+Blank the text of one old revision (a pasted password, spam). The current
+revision cannot be purged.
+.TP
+.B audit
+List every purge and anonymization: when, what, who and why.
+.TP
+.B dump \-\-out \fIFILE\fR
+Write the whole wiki, users and password hashes included, as JSON lines into
+the new file
+.IR FILE ,
+created with mode 0600.
+.TP
+.B load \fIFILE\fR
+Load a dump into an empty database, after checking all of it, in one
+transaction.
+.SH ENVIRONMENT
+Every key of
+.B lore.toml
+is also a variable:
+.BR LORE_ ,
+then the section and the key in capitals
+.RB ( LORE_PASSWORD_MIN_LENGTH ).
+Any variable can be read from a file instead, by appending
+.B _FILE
+to its name; such a file must be readable by its owner only. An unknown
+.B LORE_*
+variable stops lore. Variables only:
+.TP
+.B LORE_DATABASE
+The database's connection string
+.RB ( postgres://... ,
+.B "host=... dbname=..."
+or
+.BR mysql://... ).
+Best given as
+.BR LORE_DATABASE_FILE .
+.TP
+.B LORE_LISTEN
+Where
+.B serve
+listens (default
+.BR :8080 ;
+.B unix:/run/lore.sock
+for a socket).
+.TP
+.B LORE_SESSIONS_PATH
+A file that keeps sessions over a restart.
+.TP
+.B LORE_MIGRATE
+.BR 1 :
+.B serve
+updates the tables, as
+.BR \-\-migrate .
+.TP
+.B LORE_INIT_ADMIN
+On an empty wiki,
+.B serve
+writes the front page and adds this admin.
+.TP
+.B LORE_CONFIG
+The
+.B lore.toml
+to read.
+.SH FILES
+.TP
+.B lore.toml
+The settings, in the working directory unless
+.B \-\-config
+or
+.B LORE_CONFIG
+names one.
+.TP
+.BR .env ", " .env.local
+Variables, read next to
+.BR lore.toml .
+.TP
+.BR /etc/lore/lore.toml ", " /etc/lore/lore.env ", " /etc/lore/database
+The settings, variables and database connection string of the packaged
+.B lore.service
+(see
+.BR systemctl (1)).
+.TP
+.B /var/lib/lore
+The service's state: its sessions file.
+.SH EXIT STATUS
+0 on success; 1 when something is the user's to fix (a setting, a name, the
+database), printed as one line on standard error, and when
+.B check
+finds damage; 2 for a command line lore does not understand.
+.SH EXAMPLES
+.nf
+export LORE_DATABASE=postgres://lore:secret@localhost/lore
+lore init
+lore serve
+lore user add alice \-\-role edit
+lore token add bot \-\-user alice \-\-scope edit \-\-expires 90d
+lore dump \-\-out lore.jsonl
+.fi
+.SH SEE ALSO
+.BR jennifer (1)
+.PP
+The manual: https://jennifer\-language.github.io/lore/docs/ (and in
+.BR /usr/share/doc/lore/docs ).

@@ -1,0 +1,35 @@
+# The manifest: lore's version, its interpreter floor and the decks it vendors.
+# lore is a program, not a library: `bin/lore` is the launcher, `src/lore.j`
+# the entry module.
+
+[package]
+name = "@jennifer/lore"
+version = "0.1.0"
+description = "A small wiki: Markdown, MyST and reStructuredText pages in an SQL database"
+license = "LGPL-3.0-only"
+authors = ["mplx <mplx@jennifer-lang.dev>"]
+# net: `serve` binds a port; sql: the database is the only storage; exec:
+# publishing commits and pushes a git target (@deckyard/git) and runs a
+# target's `after` command.
+capabilities = ["net", "sql", "exec"]
+keywords = ["wiki", "markdown", "myst", "restructuredtext", "web"]
+bin = "bin/lore"
+
+[package.urls]
+deck = "https://raw.githubusercontent.com/jennifer-language/lore/main/deck.toml"
+homepage = "https://github.com/jennifer-language/lore"
+
+[engines]
+# func literals, field defaults and optional options structs (M32.4, M32.12,
+# M32.13).
+jennifer = ">=0.31.0"
+
+[decks]
+"@jennifer/themes" = "^0.2.2"
+"@deckyard/docs" = "^0.2.0"
+"@deckyard/git" = "^0.4.0"
+"@deckyard/prometheus" = "^0.5.0"
+
+[sources]
+# Never published: taken from its repository, pinned in camcorder.lock.
+"@jennifer/themes" = "https://git.jennifer-lang.dev/jennifer-language/shared-themes.git"

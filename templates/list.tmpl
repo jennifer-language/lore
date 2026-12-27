@@ -1,0 +1,5 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+{{ if .intro }}<p>{{ .intro | html }}</p>{{ end }}
+{{ if .items }}<ul class="lore-list">
+{{ range .items }}<li><a href="{{ .url | html }}"{{ if .class }} class="{{ .class | html }}"{{ end }}>{{ .label | html }}</a>{{ if .note }} <span class="lore-meta">{{ .note | html }}</span>{{ end }}</li>
+{{ end }}</ul>{{ else }}<p class="lore-meta">{{ .empty | html }}</p>{{ end }}{{ end }}

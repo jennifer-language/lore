@@ -1,0 +1,2 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+<p class="lore-notice">There is no page called {{ .name | html }} yet.{{ if .mayEdit }} <a href="{{ .editUrl | html }}">Create it</a>{{ if .uploadUrl }}, or <a href="{{ .uploadUrl | html }}">upload the file</a>{{ end }}.{{ end }}</p>{{ end }}

@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+#
+# deck.toml, src/version.j and (once it exists) packaging/archlinux/PKGBUILD
+# name one version, and a tag push names the same. Called by test.yml and
+# docker.yml (and release.yml), which wait for it before publishing anything.
+
+name: version
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag to check against, for a run a tag did not trigger.
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Check the version agrees with itself
+        env:
+          ASKED_TAG: ${{ inputs.tag }}
+        run: |
+          set -u
+          fail=0
+          manifest=$(sed -n 's/^version *= *"\(.*\)"/\1/p' deck.toml)
+          program=$(sed -n 's/^export def const NUMBER as string init "\(.*\)";/\1/p' src/version.j)
+          package="$manifest"
+          pkgbuild=packaging/archlinux/PKGBUILD
+          if [ -f "$pkgbuild" ]; then
+            package=$(sed -n 's/^_tag=//p' "$pkgbuild")
+            [ -n "$package" ] || package=$(sed -n 's/^pkgver=//p' "$pkgbuild")
+          fi
+          if [ -z "$manifest" ] || [ -z "$program" ] || [ -z "$package" ]; then
+            echo "FAIL  a version could not be read"
+            printf '      deck.toml: %s, src/version.j: %s, PKGBUILD: %s\n' \
+              "${manifest:-<none>}" "${program:-<none>}" "${package:-<none>}"
+            exit 1
+          elif [ "$manifest" != "$program" ] || [ "$manifest" != "$package" ]; then
+            echo "FAIL  version drift: deck.toml $manifest, src/version.j $program, PKGBUILD $package"
+            fail=1
+          else
+            echo "ok    version $manifest in every file"
+          fi
+
+          tag="$ASKED_TAG"
+          if [ -z "$tag" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          if [ -n "$tag" ]; then
+            # A prerelease tag (0.2.0-rc.1) is the version it leads to.
+            if [ "${tag%%-*}" != "$manifest" ]; then
+              echo "FAIL  tag $tag, but the files say $manifest; nothing has been published"
+              fail=1
+            else
+              echo "ok    tag $tag is version $manifest"
+            fi
+          fi
+          exit "$fail"

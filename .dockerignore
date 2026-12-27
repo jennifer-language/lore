@@ -1,0 +1,11 @@
+# The image takes only what lore runs from; vendor/ must be there (scripts/vendor.sh).
+*
+!bin/
+!src/
+!templates/
+!static/
+!vendor/
+!deck.toml
+!camcorder.lock
+!LICENSE.md
+src/*_test.j

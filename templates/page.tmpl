@@ -1,0 +1,16 @@
+{{ define "content" }}<article>
+{{ if .notice }}<p class="lore-notice">{{ .notice | html }}</p>
+{{ end }}{{ if .proposalNote }}<p class="lore-notice" role="status">{{ .proposalNote | html }} <a href="{{ .proposalUrl | html }}">Open it</a>.</p>
+{{ end }}{{ if .editing }}<p class="lore-notice" role="status">{{ .editing | html }}</p>
+{{ end }}{{ if .crumbs }}<nav class="lore-crumbs" aria-label="Folders">{{ range .crumbs }}{{ if .url }}<a href="{{ .url | html }}">{{ .text | html }}</a>{{ else }}<span>{{ .text | html }}</span>{{ end }} / {{ end }}</nav>
+{{ end }}{{ if .heading }}<h1>{{ .heading | html }}</h1>
+{{ end }}{{ if .file }}<figure class="lore-file">{{ if .file.image }}<a href="{{ .file.url | html }}"><img src="{{ .file.url | html }}" alt="{{ .name | html }}"></a>{{ end }}
+<figcaption><a href="{{ .file.url | html }}">{{ .name | html }}</a> <span class="lore-meta">{{ .file.contentType | html }}, {{ .file.size | html }}{{ if .file.dimensions }}, {{ .file.dimensions | html }}{{ end }}</span>{{ if .file.uploadUrl }} <a href="{{ .file.uploadUrl | html }}">Upload a new version</a>{{ end }}</figcaption></figure>
+{{ end }}{{ .bodyHtml }}
+{{ if .subpages }}<nav class="lore-subpages" aria-label="Subpages"><h2>Subpages</h2>
+<ul class="lore-list">
+{{ range .subpages }}<li>{{ if .url }}<a href="{{ .url | html }}">{{ .text | html }}</a>{{ else }}{{ .text | html }}{{ end }}{{ if .note }} <span class="lore-meta">{{ .note | html }}</span>{{ end }}</li>
+{{ end }}</ul></nav>
+{{ end }}</article>{{ end }}
+{{ define "footer" }}{{ .name | html }}, revision {{ .rev | html }}, {{ .updated | html }} ({{ .format | html }})
+{{ if .exported }}{{ if .linkedFrom }}<p class="lore-linked">Linked from {{ range .linkedFrom }}<a href="{{ .url | html }}">{{ .label | html }}</a> {{ end }}</p>{{ end }}{{ else }}<nav class="lore-actions" aria-label="Page">{{ if .mayEdit }}<a href="{{ .editUrl | html }}">Edit</a> {{ end }}{{ if .mayChange }}{{ if not .redirect }}<a href="{{ .moveUrl | html }}">Move</a> <a href="{{ .deleteUrl | html }}">Delete</a> {{ end }}{{ end }}<a href="{{ .historyUrl | html }}">History</a> <a href="{{ .backlinksUrl | html }}">What links here</a> <a href="{{ .pdfUrl | html }}">PDF</a> <a href="{{ .docxUrl | html }}">DOCX</a> <a href="{{ .odtUrl | html }}">ODT</a></nav>{{ end }}{{ end }}

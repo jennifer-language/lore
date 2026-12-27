@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: LGPL-3.0-only
+# SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+#
+# Build the lore image on the official Jennifer image, smoke-test it against
+# PostgreSQL, and publish it to GHCR:
+#
+#   - every push to main pushes :dev, the development image;
+#   - a stable tag X.Y.Z pushes :X.Y.Z and :X.Y, and :latest when it is the
+#     highest release;
+#   - pull requests and prerelease tags (X.Y.Z-rc.N) build and smoke-test,
+#     and push nothing.
+
+name: docker
+
+on:
+  push:
+    branches: [main]
+    tags: ["[0-9]*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ${{ github.repository }}
+  # Also in the Dockerfile; test.yml fails when the two drift apart.
+  DESCRIPTION: "A small wiki: Markdown, MyST and reStructuredText pages in an SQL database. Configure with LORE_* variables (LORE_DATABASE_FILE for the connection string); see compose.yaml for a quick start."
+
+jobs:
+  version:
+    uses: ./.github/workflows/version.yml
+
+  image:
+    # Publishes to GitHub; skipped on the project's Forgejo, which runs this too.
+    if: github.server_url == 'https://github.com'
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lore
+          POSTGRES_PASSWORD: lore
+          POSTGRES_DB: lore
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lore -d lore"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Vendor the decks
+        run: |
+          set -eu
+          tag="$(sed -n 's/^ARG JENNIFER_TAG=//p' Dockerfile)"
+          scripts/ci-git-image.sh jennifer-git:image "$tag"
+          JENNIFER="docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/work jennifer-git:image" \
+            scripts/vendor.sh
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A stable tag is plain X.Y.Z; it takes :latest only when no higher
+      # release exists, so a patch to an older line does not take it back.
+      - name: Decide what this run publishes
+        id: release
+        run: |
+          set -eu
+          stable=false
+          latest=false
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+              stable=true
+              highest=$(git tag --list |
+                grep -E '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' |
+                sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1 || true)
+              [ "$GITHUB_REF_NAME" = "$highest" ] && latest=true
+            fi
+          fi
+          push=false
+          if [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              push=$stable
+            elif [ "$GITHUB_REF_NAME" = "${{ github.event.repository.default_branch }}" ]; then
+              push=true
+            fi
+          fi
+          echo "stable=$stable latest=$latest push=$push"
+          echo "stable=$stable" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+
+      - name: Derive tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE }}
+          flavor: |
+            latest=false
+          tags: |
+            type=semver,pattern={{version}},enable=${{ steps.release.outputs.stable }}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ steps.release.outputs.stable }}
+            type=raw,value=latest,enable=${{ steps.release.outputs.latest }}
+            type=raw,value=dev,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=lore
+            org.opencontainers.image.description=${{ env.DESCRIPTION }}
+            org.opencontainers.image.licenses=LGPL-3.0-only
+          annotations: |
+            org.opencontainers.image.title=lore
+            org.opencontainers.image.description=${{ env.DESCRIPTION }}
+            org.opencontainers.image.licenses=LGPL-3.0-only
+
+      # A single-arch image loaded locally: the smoke test runs before anything
+      # is published.
+      - name: Build for testing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: lore:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # On the host network, so lore reaches the service on loopback (no TLS
+      # needed there), as a database on the same host would be reached.
+      - name: Smoke-test the image
+        run: |
+          set -eux
+          run() {
+            docker run --rm --network host \
+              -e LORE_DATABASE=postgres://lore:lore@127.0.0.1:5432/lore "$@"
+          }
+          run lore:test --version
+          docker run -d --name lore --network host \
+            -e LORE_DATABASE=postgres://lore:lore@127.0.0.1:5432/lore \
+            -e LORE_MIGRATE=1 -e LORE_INIT_ADMIN=admin lore:test
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/healthz && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/healthz | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:8080/wiki/Home | grep -q "<title>Welcome</title>"
+          curl -fsS -I http://127.0.0.1:8080/ | grep -qi "content-security-policy"
+          docker exec lore jennifer run /app/bin/lore health
+          docker logs lore 2>&1 | grep -q "created the admin admin"
+          run lore:test user list | grep -q "^admin"
+          curl -fsS http://127.0.0.1:8080/login | grep -q 'name="csrf"'
+
+          mkdir -p smoke/Deck_guide
+          printf '# Guide\n\nBack to [[Home]].\n' > smoke/Deck_guide/Install.md
+          chmod -R a+rX smoke
+          run -v "$PWD/smoke:/import:ro" lore:test import source /import
+          sleep 3
+          curl -fsS http://127.0.0.1:8080/wiki/Deck_guide/Install | grep -q '<a href="/wiki/Home">Home</a>'
+          curl -fsS http://127.0.0.1:8080/all | grep -q "Deck guide/Install"
+          docker logs lore
+          docker rm -f lore
+
+      # sso mode for real: Traefik asks Authelia (forward-auth) who each request
+      # is, and lore must believe it from Traefik only (milestone 5).
+      - name: Test sso mode behind Traefik and Authelia
+        env:
+          COMPOSE_PROJECT_NAME: lore
+          SSO_ALICE_PASSWORD: alice-in-ci-only
+          SSO_BOB_PASSWORD: bob-in-ci-only
+        run: |
+          set -eu
+          docker tag lore:test ghcr.io/jennifer-language/lore:latest
+          (umask 077; openssl rand -hex 24 > db_password)
+          scripts/sso-setup.sh
+          compose() { docker compose -f compose.yaml -f compose.sso.yaml "$@"; }
+          compose up -d --no-build
+          if ! scripts/sso-check.sh; then
+            compose logs
+            exit 1
+          fi
+          compose down -v
+
+      - name: Build and push
+        if: steps.release.outputs.push == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/386,linux/riscv64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

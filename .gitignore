@@ -1,0 +1,17 @@
+# jvc's vendor tree: rebuilt from camcorder.lock by scripts/vendor.sh
+vendor/
+.jvc/
+
+# Configuration with secrets; .env.example is generated and tracked.
+.env
+.env.*
+!.env.example
+
+# The compose quick start's database password.
+db_password
+
+# compose.sso.yaml: secrets and users, made by scripts/sso-setup.sh
+sso/secrets/
+
+# grimoire build --config grimoire.toml
+docs-site/

@@ -1,0 +1,8 @@
+{{ define "content" }}<h1>{{ .heading | html }}</h1>
+<p><a href="{{ .pageUrl | html }}">Back to the page</a></p>
+<table class="lore-history">
+<thead><tr><th>Revision</th><th>Saved</th>{{ if .authors }}<th>By</th>{{ end }}<th>Comment</th><th>Size</th>{{ if .mayChange }}<th><span class="lore-skip">Restore</span></th>{{ end }}{{ if .admin }}<th><span class="lore-skip">Purge</span></th>{{ end }}</tr></thead>
+<tbody>
+{{ range .rows }}<tr><td><a href="{{ .url | html }}">{{ .rev | html }}</a></td><td>{{ .when | html }}</td>{{ if $.authors }}<td>{{ .author | html }}{{ if .via }} <span class="lore-meta">({{ .via | html }})</span>{{ end }}</td>{{ end }}<td>{{ .comment | html }}</td><td>{{ if .purged }}<span class="lore-meta">purged</span>{{ else }}{{ .size | html }} <span class="lore-meta">({{ .delta | html }})</span>{{ end }}</td>{{ if $.mayChange }}<td>{{ if .restorable }}<form method="post" action="{{ $.restoreUrl | html }}"><input type="hidden" name="csrf" value="{{ $.csrf | html }}"><input type="hidden" name="rev" value="{{ .rev | html }}"><input type="hidden" name="base_rev" value="{{ $.baseRev | html }}"><button type="submit">Restore</button></form>{{ end }}</td>{{ end }}{{ if $.admin }}<td>{{ if .purgeUrl }}<a href="{{ .purgeUrl | html }}">Purge</a>{{ end }}</td>{{ end }}</tr>
+{{ end }}</tbody>
+</table>{{ end }}
