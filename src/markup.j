@@ -16,12 +16,15 @@ use strings;
 use lists;
 use maps;
 use regex;
+use crypto;
+use encoding;
 import "doctree.j" as doctree;
 import "markdown.j" as markdown;
 import "myst.j" as myst;
 import "rst.j" as rst;
 import "./links.j" as links;
 import "./names.j" as names;
+import "@jennifer/themes/highlight.j" as highlight;
 
 /** The formats a page may be written in. */
 export def const FORMATS as list of string init ["markdown", "myst", "rst"];
@@ -121,12 +124,135 @@ export func title(tree as doctree.Node, name as string) as string {
 }
 
 /**
- * The body as HTML, raw HTML in the page dropped.
+ * A heading's anchor, as GitHub makes it: lower case, punctuation dropped,
+ * each space a `-`. Letters of any script stay.
+ * @param text {string} the heading's text
+ * @return {string} the anchor, `section` for a heading without a letter or digit
+ */
+export func anchor(text as string) as string {
+    def s as string init strings.lower(strings.trim($text));
+    $s = strings.replace(regex.replace('[^\p{L}\p{M}\p{N}_ -]', $s, ""), " ", "-");
+    if (strings.trimSet($s, "-_") == "") {
+        return "section";
+    }
+    return $s;
+}
+
+# idsOf collects the ids a tree already holds: a label's, a footnote's.
+func idsOf(n as doctree.Node, taken as map of string to bool) as map of string to bool {
+    if (maps.has($n.attrs, "id")) {
+        $taken[$n.attrs["id"]] = true;
+    }
+    for (def c in $n.children) {
+        $taken = idsOf($c, $taken);
+    }
+    return $taken;
+}
+
+# One step of `anchored`: the node, and the ids in use after it.
+def struct Anchored {
+    node as doctree.Node,
+    taken as map of string to bool
+};
+
+func anchorNode(n as doctree.Node, taken as map of string to bool) as Anchored {
+    if ($n.kind == "heading") {
+        if (not maps.has($n.attrs, "id")) {
+            def base as string init anchor(doctree.textOf($n));
+            def id as string init $base;
+            def again as int init 0;
+            while (maps.has($taken, $id)) {
+                $again = $again + 1;
+                $id = "{$base}-{$again}";
+            }
+            $taken[$id] = true;
+            $n.attrs["id"] = $id;
+        }
+        return Anchored{node: $n, taken: $taken};
+    }
+    for (def k in 0..len($n.children)) {
+        def step as Anchored init anchorNode($n.children[$k], $taken);
+        $n.children[$k] = $step.node;
+        $taken = $step.taken;
+    }
+    return Anchored{node: $n, taken: $taken};
+}
+
+/**
+ * Give every heading without an id one from its text (`anchor`), so a link can
+ * point at it: a repeated heading gets `-1`, `-2`, ... An id the page sets (a
+ * MyST label, a reST section) is kept.
+ * @param tree {doctree.Node} the document
+ * @return {doctree.Node} the document, every heading with an id
+ */
+export func anchored(tree as doctree.Node) as doctree.Node {
+    return anchorNode($tree, idsOf($tree, {})).node;
+}
+
+/**
+ * How many characters of code a page has highlighted: its first blocks, until
+ * the next one would pass this. The rest stays plain, so a page of code cannot
+ * hold up the reader (about half a second at this size).
+ */
+export def const MAX_HIGHLIGHT as int init 20000;
+
+# The code blocks taken out of a tree: the tree with a mark for each one's
+# text, the blocks by mark number, and how many characters may still be highlighted.
+def struct Marked {
+    node as doctree.Node,
+    codes as map of string to doctree.Node,
+    left as int
+};
+
+func markCode(m as Marked, mark as string) as Marked {
+    if ($m.node.kind == "code") {
+        def size as int init len($m.node.text);
+        if ($size <= $m.left and highlight.handles($m.node.lang)) {
+            def key as string init "{len($m.codes)}";
+            $m.codes[$key] = $m.node;
+            $m.node.text = $mark + $key + ".";
+            $m.left = $m.left - $size;
+        }
+        return $m;
+    }
+    for (def k in 0..len($m.node.children)) {
+        def step as Marked init markCode(
+            Marked{node: $m.node.children[$k], codes: $m.codes, left: $m.left},
+            $mark);
+        $m.node.children[$k] = $step.node;
+        $m.codes = $step.codes;
+        $m.left = $step.left;
+    }
+    return $m;
+}
+
+/**
+ * The body as HTML: raw HTML in the page as text, each heading with an anchor
+ * (`anchored`), code in a language `highlight` knows with highlight.js class
+ * names.
  * @param tree {doctree.Node} the document, its links resolved
  * @return {string} the HTML
  */
 export func toHtml(tree as doctree.Node) as string {
-    return doctree.renderHtml($tree, doctree.HtmlOptions{allowRawHtml: false});
+    # Each code block is rendered with a mark for its text, which the
+    # highlighted text (escaped by `highlight`) then replaces. The mark is
+    # random, so no page can hold it.
+    def mark as string init "code" + encoding.toText("hex", crypto.randBytes(16)) + "x";
+    def m as Marked init markCode(
+        Marked{node: anchored($tree), codes: {}, left: MAX_HIGHLIGHT},
+        $mark);
+    def html as string init doctree.renderHtml($m.node, doctree.HtmlOptions{allowRawHtml: false});
+    if (len($m.codes) == 0) {
+        return $html;
+    }
+    def parts as list of string init strings.split($html, $mark);
+    def out as list of string init [$parts[0]];
+    for (def part in $parts[1..]) {
+        def dot as int init strings.indexOf($part, ".");
+        def c as doctree.Node init $m.codes[$part[..$dot]];
+        $out[] = highlight.toHtml($c.text, $c.lang) + $part[$dot + 1..];
+    }
+    return strings.join($out, "");
 }
 
 /**

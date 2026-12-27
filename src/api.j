@@ -1647,7 +1647,8 @@ func ssoHeader(c as Ctx, ctx as web.Context) as string {
  * Add the API to the browser's app: its routes, and in front of them the
  * refusal of a request that sends lore's session cookie and no token (so no
  * page can make a browser call it) or, in `sso` mode, the proxy's identity
- * headers (the proxy must let `/api/` through without forward-auth).
+ * headers (the proxy must let `/api/` through without forward-auth). Only
+ * `/openapi.json` answers either.
  * @param app {web.App} the browser's app
  * @param c {Ctx} the context
  * @return {web.App} the app with the API
@@ -1655,6 +1656,11 @@ func ssoHeader(c as Ctx, ctx as web.Context) as string {
 export func attach(app as web.App, c as Ctx) as web.App {
     def a as web.App init web.before($app, func(ctx as web.Context) as bool {
         if (not strings.startsWith(web.path($ctx), BASE + "/")) {
+            return true;
+        }
+        # The API's description is the same for everyone: a signed-in reader's
+        # browser may open it.
+        if (web.path($ctx) == BASE + "/openapi.json") {
             return true;
         }
         if (web.header($ctx, "Authorization") == "" and web.cookie($ctx, $c.cookie) != "") {

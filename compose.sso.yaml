@@ -3,6 +3,7 @@
 # lore in sso mode: Traefik in front, asking Authelia (forward-auth) who each
 # request is; lore believes the Remote-* headers from Traefik only.
 #
+#   scripts/vendor.sh                          # the decks, which git does not carry
 #   scripts/sso-setup.sh                       # secrets and two test users, once
 #   docker compose -f compose.yaml -f compose.sso.yaml up
 #
@@ -57,7 +58,11 @@ networks:
   edge:
     ipam:
       config:
+        # Docker hands out the upper half only, so no container starting
+        # before Traefik takes its fixed address.
         - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+          gateway: 172.30.0.1
 
 volumes:
   authelia-data:

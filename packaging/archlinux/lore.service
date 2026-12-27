@@ -10,7 +10,7 @@
 
 [Unit]
 Description=lore wiki
-Documentation=man:lore(1) https://jennifer-language.github.io/lore/docs/
+Documentation=man:lore(1) https://lore.jennifer-lang.dev/docs/
 After=network-online.target postgresql.service
 Wants=network-online.target
 

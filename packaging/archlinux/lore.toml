@@ -9,12 +9,13 @@
 # base_url = "https://wiki.example.org"
 # front_page = "Home"
 # title = ""
-# theme = "nordic"
+# theme = "spectrum"
 # pdf_font = "/usr/share/fonts/TTF/DejaVuSans.ttf"   # ttf-dejavu
 
 # [files]
 # max_mb = 10              # the largest upload
 # strip_metadata = true    # drop a photo's place and camera
+# external_images = false  # true: show images of other sites
 
 # mode = "oidc" signs in through an OpenID Connect provider (the client
 # secret goes into /etc/lore/lore.env as LORE_OIDC_CLIENT_SECRET):

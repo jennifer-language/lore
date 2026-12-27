@@ -7,6 +7,7 @@
  * @module config_test
  */
 use testing;
+use regex;
 
 func inputs(
     tomlText as string,
@@ -26,12 +27,13 @@ func inputs(
 func testDefaultsWithoutAnything() {
     def c as Config init resolve(inputs("", {}, {}));
     testing.assertEqual(str($c, "mode"), "static");
-    testing.assertEqual(str($c, "theme"), "nordic");
+    testing.assertEqual(str($c, "theme"), "spectrum");
     testing.assertEqual(str($c, "theme_mode"), "auto");
     testing.assertEqual(str($c, "front_page"), "Home");
     testing.assertEqual(str($c, "LORE_LISTEN"), ":8080");
     testing.assertEqual(integer($c, "password.min_length"), 12);
     testing.assertEqual(items($c, "password.classes"), []);
+    testing.assertFalse(flag($c, "files.external_images"));
     testing.assertEqual($c.sources["theme"], "default");
 }
 
@@ -92,7 +94,7 @@ func testStrictness() {
 # Other variables in a .env file are left alone (JENNIFER_ENV, PATH, ...).
 func testOtherDotenvVariablesAreIgnored() {
     def c as Config init resolve(inputs("", {"JENNIFER_ENV": "dev"}, {}));
-    testing.assertEqual(str($c, "theme"), "nordic");
+    testing.assertEqual(str($c, "theme"), "spectrum");
 }
 
 func testMachineVariables() {
@@ -227,4 +229,17 @@ func testPublishTargets() {
     for (def b in $bad) {
         testing.assertThrowsArgs("resolve", [inputs($b, {}, {})], "config");
     }
+}
+
+# An unknown LORE_* variable stops lore, so a stale template would not start.
+func testTheUnraidTemplateSetsKnownVariables() {
+    def xml as string init fs.readString("packaging/unraid/lore.xml");
+    def env as map of string to string;
+    for (def m in regex.findAll('Target="(LORE_[A-Z_]+)"[^>]*(?:/>|>([^<]*)<)', $xml)) {
+        $env[$m.groups[0]] = $m.groups[1];
+    }
+    testing.assertEqual(len($env), 6);
+    def c as Config init resolve(inputs("", {}, $env));
+    testing.assertEqual(str($c, "read"), "public");
+    testing.assertEqual(str($c, "LORE_INIT_ADMIN"), "admin");
 }

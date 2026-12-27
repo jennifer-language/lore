@@ -87,3 +87,53 @@ func testConvertListsLosses() {
     testing.assertContains($c.text, "+---+---+");
     testing.assertThrowsArgs("convert", ["markdown", "html", "x"], "value");
 }
+
+func testAnchorsAreGithubs() {
+    testing.assertEqual(anchor("Setup steps"), "setup-steps");
+    testing.assertEqual(anchor("What's new in 0.2?"), "whats-new-in-02");
+    testing.assertEqual(anchor("Größe & Gewicht"), "größe--gewicht");
+    testing.assertEqual(anchor("snake_case"), "snake_case");
+    testing.assertEqual(anchor("???"), "section");
+}
+
+func testEveryHeadingHasAnAnchor() {
+    def h as string init toHtml(parse(
+        "markdown",
+        "# Setup `now`\n\n## Again\n\n## Again\n\n> ## Again\n\n## Again 1\n"));
+    testing.assertContains($h, '<h1 id="setup-now">');
+    testing.assertContains($h, '<h2 id="again">');
+    testing.assertContains($h, '<h2 id="again-1">');
+    testing.assertContains($h, '<h2 id="again-2">');
+    testing.assertContains($h, '<h2 id="again-1-1">');
+}
+
+# A label keeps its id, and no made-up anchor takes it, whatever the order.
+func testAPagesOwnIdsWin() {
+    def h as string init toHtml(parse("myst", "# Setup\n\n(setup)=\n## Other\n"));
+    testing.assertContains($h, '<h1 id="setup-1">Setup</h1>');
+    testing.assertContains($h, '<h2 id="setup">Other</h2>');
+    testing.assertContains(
+        toHtml(parse("markdown", "# fn 1\n\nx[^1]\n\n[^1]: n\n")),
+        'id="fn-1-1"');
+}
+
+func testCodeIsHighlighted() {
+    def h as string init toHtml(parse(
+        "markdown",
+        "```python\nx = \"<b>\"  # one\n```\n\n- a\n\n  ```sql\n  SELECT 1\n  ```\n\n```nosuch\na < b\n```\n"));
+    testing.assertContains($h, '<span class="hljs-string">&quot;&lt;b&gt;&quot;</span>');
+    testing.assertContains($h, '<span class="hljs-comment"># one</span></code></pre>');
+    testing.assertContains($h, '<span class="hljs-keyword">SELECT</span>');
+    testing.assertContains($h, '<code class="language-nosuch">a &lt; b</code>');
+    testing.assertFalse(strings.contains($h, "<b>"));
+    testing.assertContains(
+        toHtml(parse("rst", ".. code-block:: python\n\n   def f(): pass\n")),
+        '<span class="hljs-keyword">def</span>');
+}
+
+func testMuchCodeStaysPlain() {
+    def big as string init strings.replicate("x = 1\n", MAX_HIGHLIGHT // 6 + 1);
+    def h as string init toHtml(parse("markdown", "```py\n" + $big + "```\n\n```py\ny = 2\n```\n"));
+    testing.assertEqual(strings.count($h, "<span"), 1);
+    testing.assertContains($h, 'y = <span class="hljs-number">2</span>');
+}

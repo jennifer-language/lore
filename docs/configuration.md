@@ -40,11 +40,12 @@ refuses it.
 | `title` | | the wiki's name in books and PDFs; else the front page's |
 | `lang` | `en` | the pages' language |
 | `templates_dir` | | a folder of templates that replace lore's |
-| `theme` | `nordic` | a theme's name, or a theme file (`.toml`) |
+| `theme` | `spectrum` | a theme's name, or a theme file (`.toml`) |
 | `theme_mode` | `auto` | the colours of a reader who chose none: `auto`, `light`, `dark` |
 | `pdf_font` | | a TrueType font for PDFs (Unicode text, tagged PDF) |
 | `[files] max_mb` | `10` | the largest file an upload may be, in MB |
 | `[files] strip_metadata` | `true` | drop the place and camera of uploaded JPEG and PNG photos |
+| `[files] external_images` | `false` | show images of other sites, over HTTPS (see [Files and images](files.md#images-of-other-sites)) |
 | `[oidc] issuer` | | `oidc`: the provider's issuer URL (see [Single sign-on](sso.md#openid-connect)) |
 | `[oidc] client_id` | | `oidc`: lore's client id there |
 | `[oidc] scope` | `openid profile email groups` | `oidc`: the scopes lore asks for |

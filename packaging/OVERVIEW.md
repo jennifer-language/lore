@@ -10,8 +10,8 @@ MySQL or MariaDB; users and groups of its own or from a sign-in portal, drafts
 and review, exports as files, a static site or a PDF / DOCX / ODT book,
 publishing, and a JSON API.
 
-[Manual](https://jennifer-language.github.io/lore/docs/) -
-[Installation](https://jennifer-language.github.io/lore/docs/installation.html) -
+[Manual](https://lore.jennifer-lang.dev/docs/) -
+[Installation](https://lore.jennifer-lang.dev/docs/installation.html) -
 [Source and README](https://github.com/jennifer-language/lore)
 
 LGPL-3.0-only. Copyright (C) 2026 mplx.

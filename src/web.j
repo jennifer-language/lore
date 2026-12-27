@@ -105,6 +105,7 @@ export def struct Wiki {
     stats as metrics.Stats,
     maxFileBytes as int init 10485760,
     stripMetadata as bool init true,
+    externalImages as bool init false,
     oidc as oidc.Settings,
     oidcProvider as oidc.Provider,
     oidcPending as kv.Store
@@ -127,12 +128,18 @@ export def const MAX_COMMENT as int init 300;
 
 /**
  * The headers every response carries: no script or style from elsewhere, no
- * framing, no MIME sniffing, no referrer to other sites.
+ * framing, no MIME sniffing, no referrer to other sites, and no image from
+ * elsewhere unless `files.external_images` allows it (over HTTPS).
+ * @param externalImages {bool} whether pages may show images of other sites
  * @return {map of string to string} header to value
  */
-export func headers() as map of string to string {
+export func headers(externalImages as bool) as map of string to string {
+    def images as string init "";
+    if ($externalImages) {
+        $images = "img-src 'self' https:; ";
+    }
     return {
-        "Content-Security-Policy": "default-src 'self'; object-src 'none'; " +
+        "Content-Security-Policy": "default-src 'self'; {$images}object-src 'none'; " +
             "frame-ancestors 'none'; base-uri 'none'",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "same-origin"
@@ -2570,7 +2577,7 @@ export func health(w as Wiki) as json.Value {
 export func app(w as Wiki) as web.App {
     def a as web.App init web.new();
     $a = web.before($a, func(ctx as web.Context) as bool {
-        def hs as map of string to string init headers();
+        def hs as map of string to string init headers($w.externalImages);
         for (def h in $hs) {
             web.setHeader($ctx, $h, $hs[$h]);
         }

@@ -33,6 +33,21 @@ A page shows an image and links to any file in its own format's syntax:
 (`Project1/schema.png`) works from anywhere. An image whose file is missing
 is marked, and the file appears among the missing pages.
 
+## Images of other sites
+
+The browser does not load an image from another site
+(`![A chart](https://example.org/chart.png)`): the page shows its alt text
+instead. Loading it would tell that site who reads the page and when. Upload
+the image to the wiki, or allow such images in `lore.toml`:
+
+```toml
+[files]
+external_images = true
+```
+
+Only `https://` addresses are loaded then. The setting is for the wiki
+itself: an HTML export keeps such images, and its web server decides.
+
 ## A file's page
 
 A file's page shows the file (an image as itself), its type and size, its

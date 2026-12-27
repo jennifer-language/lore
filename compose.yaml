@@ -3,6 +3,7 @@
 #
 # The quick start: lore and PostgreSQL.
 #
+#   scripts/vendor.sh            # the decks, which git does not carry
 #   (umask 077; openssl rand -hex 24 > db_password)
 #   docker compose up
 #

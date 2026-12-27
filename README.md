@@ -21,7 +21,12 @@ builds it locally).
 
 ## Quick start
 
+The image is built from the checkout with the decks lore uses, which git does
+not carry; `scripts/vendor.sh` fetches them. It needs `git` and
+[Jennifer](https://jennifer-lang.dev/) 0.31.0 or newer.
+
 ```sh
+scripts/vendor.sh
 (umask 077; openssl rand -hex 24 > db_password)
 docker compose up
 ```
@@ -49,6 +54,7 @@ proxy's `Remote-User` and `Remote-Groups` headers, from the addresses in
 `sso.trusted_proxies` only. To try it with Traefik and Authelia:
 
 ```sh
+scripts/vendor.sh
 (umask 077; openssl rand -hex 24 > db_password)
 scripts/sso-setup.sh            # prints alice's and bob's passwords
 docker compose -f compose.yaml -f compose.sso.yaml up
@@ -78,7 +84,8 @@ session cookie.
 
 Releases carry a tarball to run in place and an Arch package with a
 systemd service (`packaging/archlinux/`); the image is
-`ghcr.io/jennifer-language/lore`.
+`ghcr.io/jennifer-language/lore`, with templates for Unraid
+(`packaging/unraid/`, [manual](docs/unraid.md)).
 
 ## Commands
 

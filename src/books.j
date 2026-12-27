@@ -92,6 +92,44 @@ func chapterLinks(tree as doctree.Node, inBook as map of string to bool) as doct
         ["link"]);
 }
 
+# headingIds collects a tree's heading ids, each with its name in the book
+# (`--`, which no page's `anchor` holds, keeps the two apart).
+func headingIds(
+    n as doctree.Node,
+    prefix as string,
+    ids as map of string to string) as map of string to string {
+    if ($n.kind == "heading") {
+        $ids[$n.attrs["id"]] = $prefix + "--" + $n.attrs["id"];
+    }
+    for (def c in $n.children) {
+        $ids = headingIds($c, $prefix, $ids);
+    }
+    return $ids;
+}
+
+# chapterAnchors gives every heading of a page an id no other chapter has, and
+# points the page's links to its own headings at them. The page's top heading
+# is the chapter's own (`anchor`).
+func chapterAnchors(page as doctree.Node, name as string) as doctree.Node {
+    def tree as doctree.Node init markup.anchored($page);
+    def ids as map of string to string init headingIds($tree, anchor($name), {});
+    if (len($tree.children) > 0 and $tree.children[0].kind == "heading" and
+        $tree.children[0].level == 1) {
+        $ids[$tree.children[0].attrs["id"]] = anchor($name);
+    }
+    return doctree.transformKinds(
+        $tree,
+        func(n as doctree.Node) as doctree.Node {
+            if ($n.kind == "heading") {
+                $n.attrs["id"] = $ids[$n.attrs["id"]];
+            } elseif (strings.startsWith($n.url, "#") and maps.has($ids, $n.url[1..])) {
+                $n.url = "#" + $ids[$n.url[1..]];
+            }
+            return $n;
+        },
+        ["heading", "link", "ref"]);
+}
+
 # shifted moves a chapter's headings down so that the shallowest is level 2,
 # under the chapter's own.
 func shifted(tree as doctree.Node) as doctree.Node {
@@ -146,7 +184,7 @@ func textNode(s as string) as doctree.Node {
  * @return {doctree.Node} the document
  */
 export func pageTree(p as ex.Page, baseUrl as string) as doctree.Node {
-    def tree as doctree.Node init markup.parsePage($p.format, $p.body, $p.name);
+    def tree as doctree.Node init markup.anchored(markup.parsePage($p.format, $p.body, $p.name));
     if ($baseUrl != "") {
         def base as string init strings.trimRightSet($baseUrl, "/") + "/wiki/";
         $tree = links.resolve($tree, {}, $base, "");
@@ -201,7 +239,7 @@ export func bookTree(pages as list of ex.Page, title as string, date as string) 
     ];
     for (def p in $pages) {
         def body as list of doctree.Node init chapterLinks(
-            markup.parsePage($p.format, $p.body, $p.name),
+            chapterAnchors(markup.parsePage($p.format, $p.body, $p.name), $p.name),
             $inBook).children;
         # The page's own top heading is the chapter's; else its title is.
         def head as doctree.Node init doctree.Node{

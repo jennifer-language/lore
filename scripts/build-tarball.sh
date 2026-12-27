@@ -64,7 +64,7 @@ copyTree src
 copyTree templates
 copyTree static
 copyTree vendor
-for f in deck.toml camcorder.lock compose.yaml README.md CHANGELOG.md LICENSE.md \
+for f in deck.toml camcorder.lock compose.yaml README.md LICENSE.md \
     packaging/archlinux/lore.service packaging/archlinux/lore.sysusers \
     packaging/archlinux/lore.toml packaging/archlinux/lore.env packaging/man/lore.1; do
     install -Dm644 "$ROOT/$f" "$TREE/$f"

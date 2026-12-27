@@ -23,7 +23,7 @@ import "@jennifer/themes/model.j" as model;
 import "@jennifer/themes/themefile.j" as themefile;
 
 /** The theme lore wears when the configuration names none. */
-export def const FALLBACK as string init "nordic";
+export def const FALLBACK as string init "spectrum";
 
 /** The custom property prefix: `--lore-bg`, `--lore-accent`, ... */
 export def const PREFIX as string init "lore";

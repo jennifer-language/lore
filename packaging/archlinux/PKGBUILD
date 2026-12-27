@@ -79,6 +79,6 @@ package() {
 
 	install -Dm644 packaging/man/lore.1 "$pkgdir/usr/share/man/man1/lore.1"
 	install -Dm644 LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
-	install -Dm644 README.md CHANGELOG.md -t "$pkgdir/usr/share/doc/$pkgname"
+	install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
 	cp -a docs "$pkgdir/usr/share/doc/$pkgname/"
 }

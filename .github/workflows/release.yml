@@ -16,8 +16,7 @@
 # assembled from the tarball the release ships, so the two cannot disagree.
 #
 # The notes are `packaging/OVERVIEW.md`, how to install this version, and the
-# release's section of CHANGELOG.md (which holds only the current release; the
-# earlier ones live in their tags' notes).
+# commits since the previous tag.
 #
 # The image is published by `docker.yml` and the manual by `pages.yml`, both
 # on the same tag; this workflow waits for neither. It waits for `version.yml`
@@ -223,12 +222,14 @@ jobs:
             echo "lore needs Jennifer at the floor \`deck.toml\` sets and a database:"
             echo "PostgreSQL, MySQL 8 or MariaDB. Every file ships a sidecar"
             echo "\`.sha256\`; the tarball is reproducible."
-            echo
-            echo "## Changes"
-            echo
-            # CHANGELOG.md holds the current release only: everything after
-            # its first second-level heading.
-            sed -n '/^## /,$p' CHANGELOG.md | sed '1d'
+            # The commits since the previous tag; the first release has none.
+            previous="$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)"
+            if [ -n "$previous" ]; then
+              echo
+              echo "## Changes since $previous"
+              echo
+              git log --no-merges --pretty='- %s' "$previous..$TAG"
+            fi
           } > notes.md
           echo "--- notes.md ---"
           cat notes.md

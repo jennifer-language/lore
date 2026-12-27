@@ -87,7 +87,7 @@ export func keys() as list of Key {
             "the wiki's name, in books and PDFs (else the front page's)"),
         key("lang", "string", [], "en", "the wiki's language (BCP 47), in pages and PDFs"),
         key("templates_dir", "string", [], "", "a directory of templates that replace lore's"),
-        key("theme", "string", [], "nordic", "a shipped theme's name, or a theme file (.toml)"),
+        key("theme", "string", [], "spectrum", "a shipped theme's name, or a theme file (.toml)"),
         key(
             "theme_mode",
             "string",
@@ -118,6 +118,12 @@ export func keys() as list of Key {
             [],
             "true",
             "drop the metadata (place, camera) of uploaded JPEG and PNG images"),
+        key(
+            "files.external_images",
+            "bool",
+            [],
+            "false",
+            "show images of other sites (https), which then see who reads"),
         key("password.min_length", "int", [], "12", "the shortest password"),
         key(
             "limits.sign_in_failures_per_user",

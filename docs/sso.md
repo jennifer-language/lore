@@ -47,6 +47,7 @@ logout_url = "https://auth.example.org/logout"
 test users: `alice` (in `editors`) and `bob` (in no group).
 
 ```sh
+scripts/vendor.sh                  # the decks, which git does not carry
 (umask 077; openssl rand -hex 24 > db_password)
 scripts/sso-setup.sh               # Authelia's secrets and users; prints the passwords
 docker compose -f compose.yaml -f compose.sso.yaml up

@@ -45,11 +45,11 @@
       "registry": "https://registry.jennifer-lang.dev"
     },
     "@jennifer/themes": {
-      "version": "0.2.2",
+      "version": "0.2.3",
       "url": "https://git.jennifer-lang.dev/jennifer-language/shared-themes.git",
       "kind": "git",
-      "ref": "0.2.2",
-      "commit": "78227566fd57636b1f60dca84623bf8387f5d594",
+      "ref": "0.2.3",
+      "commit": "a9e50f41915286c9c71bcfb3906c0d5b07ef7ec4",
       "engines": {
         "jennifer": "\u003e=0.30.0"
       },

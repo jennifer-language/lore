@@ -7,31 +7,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jennifer's Lore - a small wiki in an SQL database</title>
 <meta name="description" content="Jennifer's Lore is a wiki written in Jennifer: Markdown, MyST and reStructuredText pages with every revision in PostgreSQL or MySQL, review, exports to files, a static site and PDF books, and a JSON API.">
-<link rel="canonical" href="https://jennifer-language.github.io/lore/">
+<link rel="canonical" href="https://lore.jennifer-lang.dev/">
 <style>
+/* The spectrum theme of @jennifer/themes, as the manual and the wiki. */
 :root {
-  --bg: #f7f9f6;
-  --surface: #ffffff;
-  --text: #1b2421;
-  --muted: #56635e;
-  --line: #dde4df;
-  --accent: #2f6f5a;
+  --bg: #ffffff;
+  --surface: #f5f6f8;
+  --text: #1f2328;
+  --muted: #59636e;
+  --line: #d0d4dc;
+  --accent: #0072b2;
   --accent-ink: #ffffff;
-  --glow: #b5832a;
-  --code-bg: #eef2ee;
+  --glow: #9a5b00;
+  --code-bg: #f5f6f8;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101614;
-    --surface: #18201d;
-    --text: #e6eeea;
-    --muted: #9cb0a8;
-    --line: #283430;
-    --accent: #72c7a6;
-    --accent-ink: #101614;
-    --glow: #e2b45a;
-    --code-bg: #0c1110;
+    --bg: #121417;
+    --surface: #181b1f;
+    --text: #e6e8eb;
+    --muted: #9aa3ad;
+    --line: #363c45;
+    --accent: #56b4e9;
+    --accent-ink: #121417;
+    --glow: #e69f00;
+    --code-bg: #1a1d22;
   }
 }
 * { box-sizing: border-box; }
@@ -109,6 +110,7 @@ footer a { color: var(--muted); }
     <pre><span class="c"># the quick start: lore and PostgreSQL</span>
 <span class="p">$</span> git clone https://github.com/jennifer-language/lore
 <span class="p">$</span> cd lore
+<span class="p">$</span> scripts/vendor.sh
 <span class="p">$</span> (umask 077; openssl rand -hex 24 > db_password)
 <span class="p">$</span> docker compose up
 

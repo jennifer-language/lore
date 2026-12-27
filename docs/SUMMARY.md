@@ -2,6 +2,7 @@
 
 - [Introduction](index.md)
 - [Installation](installation.md)
+  - [Unraid](unraid.md)
 - [Writing pages](pages.md)
 - [Files and images](files.md)
 - [Editing together](editing.md)

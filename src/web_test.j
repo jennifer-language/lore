@@ -328,8 +328,12 @@ func openEditor(b as Browser, name as string) as map of string to string {
 }
 
 func testSecurityHeaders() {
-    def h as map of string to string init headers();
+    def h as map of string to string init headers(false);
     testing.assertContains($h["Content-Security-Policy"], "default-src 'self'");
+    testing.assertFalse(strings.contains($h["Content-Security-Policy"], "https:"));
+    testing.assertContains(
+        headers(true)["Content-Security-Policy"],
+        "default-src 'self'; img-src 'self' https:; object-src 'none'");
     testing.assertContains($h["Content-Security-Policy"], "frame-ancestors 'none'");
     testing.assertEqual($h["X-Content-Type-Options"], "nosniff");
 }
@@ -1863,6 +1867,10 @@ func testApiReads() {
         '"body":"*hi*\n"');
     # A browser's session cookie without a token is refused.
     testing.assertEqual(apiGet($r, "/pages", {"Cookie": cookieName() + "=x"}).status, 401);
+    # The API's description is public, signed in or not.
+    testing.assertEqual(
+        apiGet($r, "/openapi.json", {"Cookie": cookieName() + "=x"}).body,
+        fs.readString("static/openapi.json"));
     stop($r);
 }
 

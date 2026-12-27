@@ -116,6 +116,43 @@ pre {
 }
 pre code { padding: 0; background: none; }
 
+/* Highlighted code: highlight.js's class names, written by markup.j. */
+.hljs-comment, .hljs-meta { color: var(--lore-syn-comment); }
+.hljs-comment { font-style: italic; }
+.hljs-keyword, .hljs-name { color: var(--lore-syn-keyword); }
+.hljs-type { color: var(--lore-syn-type); }
+.hljs-literal { color: var(--lore-syn-literal); }
+.hljs-string { color: var(--lore-syn-string); }
+.hljs-number { color: var(--lore-syn-number); }
+.hljs-variable { color: var(--lore-syn-variable); }
+.hljs-symbol, .hljs-attr { color: var(--lore-syn-symbol); }
+.hljs-built_in { color: var(--lore-syn-builtin); }
+.hljs-title, .hljs-section { color: var(--lore-syn-title); }
+
+/* Footnotes: the reference raised, the notes small, their number beside them,
+   a rule above the first. */
+.footnote-reference {
+    font-size: 0.75em;
+    line-height: 0;
+    vertical-align: super;
+    text-decoration: none;
+}
+aside.footnote {
+    display: grid;
+    grid-template-columns: 2.5em 1fr;
+    font-size: 0.9rem;
+}
+aside.footnote > * { grid-column: 2; margin: 0 0 0.5rem; }
+aside.footnote > .label { grid-column: 1; grid-row: 1; }
+aside.footnote > .label a { text-decoration: none; }
+:not(aside.footnote) + aside.footnote {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--lore-border);
+}
+:target { scroll-margin-top: 1rem; }
+aside.footnote:target, .footnote-reference:target { background: var(--lore-selection); }
+
 blockquote {
     margin: 1rem 0;
     padding: 0 1rem;

@@ -591,6 +591,7 @@ export func wiki(
     }
     $w.maxFileBytes = $mb * 1048576;
     $w.stripMetadata = config.flag($cfg, "files.strip_metadata");
+    $w.externalImages = config.flag($cfg, "files.external_images");
     if (config.flag($cfg, "metrics.enabled")) {
         $w.stats = metrics.open();
     }

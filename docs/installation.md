@@ -5,12 +5,16 @@ lore and PostgreSQL together is Docker.
 
 ## With Docker Compose
 
-The repository's `compose.yaml` runs lore and PostgreSQL together. The
-database's password is a compose secret, made once:
+The repository's `compose.yaml` runs lore and PostgreSQL together. The image
+is built from the checkout with the decks lore uses, which git does not carry:
+`scripts/vendor.sh` fetches them, and needs `git` and
+[Jennifer](https://jennifer-lang.dev/) 0.31.0 or newer. The database's password
+is a compose secret, made once:
 
 ```sh
 git clone https://github.com/jennifer-language/lore.git
 cd lore
+scripts/vendor.sh
 (umask 077; openssl rand -hex 24 > db_password)
 docker compose up
 ```
@@ -49,6 +53,10 @@ docker run --rm -e LORE_DATABASE_FILE=/run/secrets/lore_db \
 
 It carries DejaVu Sans as its PDF font and `git` for publishing to git
 repositories, and a health check (`lore health`).
+
+## On Unraid
+
+Templates for two containers, lore and its database: see [Unraid](unraid.md).
 
 ## On Arch Linux
 

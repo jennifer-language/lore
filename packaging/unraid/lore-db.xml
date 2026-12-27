@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
+
+  Unraid: lore's database. Installed before lore.xml; see docs/unraid.md.
+-->
+<Container version="2">
+  <Name>lore-db</Name>
+  <Repository>postgres:17-alpine</Repository>
+  <Registry>https://hub.docker.com/_/postgres</Registry>
+  <Network>none</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jennifer-language/lore/issues</Support>
+  <Project>https://www.postgresql.org/</Project>
+  <Overview>PostgreSQL for Jennifer's Lore. It has no network at all: lore reaches it over the Unix socket in the folder both containers share.</Overview>
+  <Category>Productivity: Tools:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/jennifer-language/lore/main/packaging/unraid/lore-db.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/jennifer-language/jennifer/main/site/logo/jennifer-avatar-500.png</Icon>
+  <ExtraParams>--restart=unless-stopped --health-cmd="pg_isready -U lore -d lore"</ExtraParams>
+  <PostArgs/>
+  <Config Name="Data" Target="/var/lib/postgresql/data" Default="/mnt/user/appdata/lore-db" Mode="rw" Description="The database: every page, revision and file. Back this up (lore dump)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/lore-db</Config>
+  <Config Name="Socket" Target="/var/run/postgresql" Default="/var/run/lore-db" Mode="rw" Description="The folder shared with lore. Keep it off /mnt; the same path as in the lore container." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/lore-db</Config>
+  <Config Name="Password" Target="POSTGRES_PASSWORD" Default="" Mode="" Description="PostgreSQL asks for one when it creates the database. Any long random text; lore does not use it." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="User" Target="POSTGRES_USER" Default="lore" Mode="" Description="" Type="Variable" Display="advanced-hide" Required="true" Mask="false">lore</Config>
+  <Config Name="Database" Target="POSTGRES_DB" Default="lore" Mode="" Description="" Type="Variable" Display="advanced-hide" Required="true" Mask="false">lore</Config>
+</Container>

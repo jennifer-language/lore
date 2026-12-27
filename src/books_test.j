@@ -73,7 +73,7 @@ func testABook() {
     def html as string init markup.toHtml($tree);
     testing.assertContains($html, '<a href="#page-deck-guide">Deck guide</a>');
     testing.assertContains($html, "<em>Nowhere</em>");
-    testing.assertContains($html, '<h2>Deep</h2>');
+    testing.assertContains($html, '<h2 id="page-home--deep">Deep</h2>');
     testing.assertContains($html, '<h1 id="page-deck-guide">Deck guide</h1>');
 }
 
@@ -112,4 +112,23 @@ func testImagesAreEmbedded() {
     $with.images = {"Project1/dot.png": images.encode("png", images.create(40, 30))};
     testing.assertTrue(len(render($tree, $with, "pdf")) > len(render($tree, $plain, "pdf")));
     testing.assertTrue(len(render($tree, $with, "docx")) > len(render($tree, $plain, "docx")));
+}
+
+# Two chapters with a heading of the same name: each page's link stays in it.
+func testLinksToAHeadingStayInTheirChapter() {
+    def text as string init "# T\n\n[top](#t) [go](#setup)\n\n## Setup\n";
+    def html as string init markup.toHtml(bookTree(
+        [
+            page("One", "markdown", $text),
+            page("Two", "myst", $text)
+        ],
+        "Book",
+        "2026-12-17T10:00:00Z"));
+    testing.assertContains($html, '<a href="#page-one">top</a> <a href="#page-one--setup">go</a>');
+    testing.assertContains($html, '<h2 id="page-one--setup">');
+    testing.assertContains($html, '<a href="#page-two--setup">go</a>');
+    testing.assertContains($html, '<h2 id="page-two--setup">');
+    testing.assertContains(
+        markup.toHtml(pageTree(page("One", "markdown", $text), "")),
+        '<h2 id="setup">');
 }

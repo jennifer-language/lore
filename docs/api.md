@@ -34,7 +34,8 @@ history (`via: token ci-bot`).
 
 The API takes tokens, never the browser's session: a request with lore's
 session cookie and no token is refused, so no web page can make a reader's
-browser call it.
+browser call it. Only `/api/v1/openapi.json`, the same for everyone, opens in a
+signed-in browser.
 
 Each token, or each address without one, may make 300 reads, 60 writes and
 20 expensive requests (search, render, convert, export) a minute; past that

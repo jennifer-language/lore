@@ -13,7 +13,7 @@ out = "docs-site"
 clean = true
 
 [html]
-theme = "grimoire"
+theme = "spectrum"
 mode = "auto"
 navPosition = "left"
 tocPosition = "right"

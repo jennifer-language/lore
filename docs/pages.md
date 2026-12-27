@@ -12,7 +12,11 @@ changeable later:
 | MyST | technical pages: Markdown with directives (admonitions, figures, numbered equations), roles and cross-references |
 | reStructuredText | texts from Sphinx and Python documentation |
 
-Raw HTML in a page is never shown, in any format.
+Raw HTML in a page never takes effect, in any format: in Markdown, `<b>` is
+shown as the text `<b>`.
+
+An address becomes a link when it is written as one: `<https://example.org>`
+or `[Example](https://example.org)`.
 
 ## Names
 
@@ -78,6 +82,34 @@ marked as broken.
 A link to a page that does not exist yet is shown dimmed, and the page
 **Missing pages** lists every such link. Following it offers to create the
 page.
+
+## Links to a heading
+
+Every heading has an anchor made from its text, as on GitHub: lower case,
+punctuation dropped, spaces as `-`. A second heading with the same text gets
+`-1`, the next `-2`.
+
+| Link | Points at |
+|---|---|
+| `[the steps](#setup-steps)` | "Setup steps" on the same page |
+| `[[Deck guide#setup-steps\|the steps]]` | "Setup steps" on `Deck guide` |
+
+A label the page sets itself (MyST's `(setup)=`) is used instead.
+
+## Code
+
+A code block with a language is coloured, in the theme's code colours:
+
+````markdown
+```python
+print("hello")
+```
+````
+
+Known are Jennifer, C, Dockerfile, Go, HTML and XML, JavaScript and
+TypeScript, JSON, PHP, Python, shell, terminal sessions (`console`), SQL, TOML
+and YAML. Other languages stay plain, as does code past the first 20,000
+characters of a page. PDF, DOCX and ODT show code plain.
 
 ## Finding pages
 

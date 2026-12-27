@@ -98,9 +98,10 @@ jobs:
         run: |
           set -eu
           # systemd-analyze knows every directive; neither the binary nor the
-          # man page is installed here.
+          # man page is installed here. It also warns about the runner's own
+          # units: only the lines about lore.service count.
           out=$(systemd-analyze verify --man=no packaging/archlinux/lore.service 2>&1 |
-            grep -v -e 'is not executable' || true)
+            grep -F lore.service | grep -v 'is not executable' || true)
           if [ -n "$out" ]; then echo "$out"; exit 1; fi
           sh -n packaging/archlinux/lore.install
           bash -n packaging/archlinux/PKGBUILD

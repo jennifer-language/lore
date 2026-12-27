@@ -11,7 +11,7 @@
 <script src="{{ .root | html }}static/lore.js"></script>
 </head>
 <body>
-<a class="lore-skip" href="#content">Skip to the page</a>
+<a class="lore-skip" href="#lore-content">Skip to the page</a>
 <header class="lore-header">
 <a class="lore-brand" href="{{ .frontUrl | html }}">{{ .frontPage | html }}</a>
 <nav class="lore-nav" aria-label="Wiki">
@@ -40,7 +40,7 @@
 </div>
 </header>
 {{ if .archived }}<p class="lore-notice lore-archived" role="note">{{ .archived | html }}</p>
-{{ end }}<main id="content">
+{{ end }}<main id="lore-content">
 {{ block "content" . }}{{ end }}
 </main>
 <footer class="lore-footer">{{ block "footer" . }}<a href="https://github.com/jennifer-language/lore">Jennifer's Lore</a>{{ end }}</footer>
