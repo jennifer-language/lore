@@ -16,7 +16,7 @@
 # JENNIFER is split on whitespace, so it can be a whole command, as in CI:
 #
 #   JENNIFER="docker run --rm --network host -e LORE_TEST_DATABASE \
-#       -v $PWD:/work ghcr.io/jennifer-language/jennifer:0.31.0" scripts/test.sh
+#       -v $PWD:/work ghcr.io/jennifer-language/jennifer:0.31.1" scripts/test.sh
 
 set -eu
 

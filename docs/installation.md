@@ -8,7 +8,7 @@ lore and PostgreSQL together is Docker.
 The repository's `compose.yaml` runs lore and PostgreSQL together. The image
 is built from the checkout with the decks lore uses, which git does not carry:
 `scripts/vendor.sh` fetches them, and needs `git` and
-[Jennifer](https://jennifer-lang.dev/) 0.31.0 or newer. The database's password
+[Jennifer](https://jennifer-lang.dev/) 0.31.1 or newer. The database's password
 is a compose secret, made once:
 
 ```sh
@@ -64,7 +64,7 @@ Each release has an Arch package (and its `PKGBUILD`, for the AUR); it
 needs a `jennifer` package beside it.
 
 ```sh
-sudo pacman -U lore-0.1.0-1-any.pkg.tar.zst
+sudo pacman -U lore-0.1.1-1-any.pkg.tar.zst
 ```
 
 It installs lore under `/usr/share/lore`, the command `lore`, the man page
@@ -101,8 +101,8 @@ ReadWritePaths=/srv/wiki-export
 
 ## Without Docker
 
-lore runs on the Jennifer interpreter, version 0.31.0 or later. A release's
-tarball, `lore-0.1.0.tar.gz`, is ready to run: unpack it and use its
+lore runs on the Jennifer interpreter, version 0.31.1 or later. A release's
+tarball, `lore-0.1.1.tar.gz`, is ready to run: unpack it and use its
 `bin/lore`. From a checkout, copy the decks lore uses into `vendor/` once:
 
 ```sh

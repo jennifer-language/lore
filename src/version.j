@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.31.0
+# pragma-jennifer-version: >=0.31.1
 
 /**
  * The version `lore --version` prints. `deck.toml` and the PKGBUILD name the
@@ -11,7 +11,7 @@
  */
 
 /** The release this tree is. */
-export def const NUMBER as string init "0.1.0";
+export def const NUMBER as string init "0.1.1";
 
 /**
  * The line `lore --version` prints.

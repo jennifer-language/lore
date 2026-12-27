@@ -12,7 +12,7 @@
 
 # The interpreter: an exact release, changed here on purpose, at or above the
 # floor in deck.toml. test.yml and release.yml pin the same.
-ARG JENNIFER_TAG=0.31.0
+ARG JENNIFER_TAG=0.31.1
 
 # The decks are vendored before the build. Without them the build stops here,
 # saying so, rather than at the first import.

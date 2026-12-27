@@ -4,7 +4,7 @@
 
 [package]
 name = "@jennifer/lore"
-version = "0.1.0"
+version = "0.1.1"
 description = "A small wiki: Markdown, MyST and reStructuredText pages in an SQL database"
 license = "LGPL-3.0-only"
 authors = ["mplx <mplx@jennifer-lang.dev>"]
@@ -21,8 +21,8 @@ homepage = "https://github.com/jennifer-language/lore"
 
 [engines]
 # func literals, field defaults and optional options structs (M32.4, M32.12,
-# M32.13).
-jennifer = ">=0.31.0"
+# M32.13); 0.31.1 for `fs.walk` below `.` (`lore import source .`).
+jennifer = ">=0.31.1"
 
 [decks]
 "@jennifer/themes" = "^0.2.2"

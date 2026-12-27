@@ -21,7 +21,7 @@ permissions:
 env:
   # An exact release, changed here on purpose, at or above the floor in
   # deck.toml. The Dockerfile and release.yml pin the same.
-  JENNIFER_TAG: "0.31.0"
+  JENNIFER_TAG: "0.31.1"
 
 jobs:
   version:

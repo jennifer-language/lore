@@ -23,7 +23,7 @@ builds it locally).
 
 The image is built from the checkout with the decks lore uses, which git does
 not carry; `scripts/vendor.sh` fetches them. It needs `git` and
-[Jennifer](https://jennifer-lang.dev/) 0.31.0 or newer.
+[Jennifer](https://jennifer-lang.dev/) 0.31.1 or newer.
 
 ```sh
 scripts/vendor.sh
@@ -66,7 +66,7 @@ Traefik's own). Grants name the portal's groups: `alice` is in `editors`.
 
 ## Running it yourself
 
-lore needs an interpreter at its floor (0.31.0) and
+lore needs an interpreter at its floor (0.31.1) and
 a database: PostgreSQL, MySQL 8 or MariaDB.
 
 ```sh
