@@ -26,8 +26,8 @@ jennifer = ">=0.31.1"
 
 [decks]
 "@jennifer/themes" = "^0.2.2"
-"@deckyard/docs" = "^0.2.0"
-"@deckyard/git" = "^0.4.0"
+"@deckyard/docs" = "^0.4.0"
+"@deckyard/git" = "^0.6.0"
 "@deckyard/prometheus" = "^0.5.0"
 
 [sources]

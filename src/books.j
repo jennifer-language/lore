@@ -476,7 +476,7 @@ export func toOffice(tree as doctree.Node, look as Look, format as string) as by
             return doctree.Node{kind: "text", text: $n.text};
         },
         ["image"]);
-    def d as docs.Document init docs.fromDoctreeWith($t, $look.images);
+    def d as docs.Document init docs.fromDoctree($t, docs.TreeOptions{images: $look.images});
     $d.meta.title = $look.title;
     $d.meta.author = strings.join($look.authors, ", ");
     $d.meta.language = $look.lang;
