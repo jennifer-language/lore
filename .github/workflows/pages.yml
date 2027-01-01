@@ -2,18 +2,22 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
 #
 # The site on GitHub Pages, as grimoire's and cantrip's: a landing page at the
-# root (landing/), the manual (docs/, a grimoire book) under /docs/, the
-# latest release's, and main's under /docs/dev/. Every address the manual
-# had at the root redirects to its new one. Through grimoire's reusable
-# workflow; a pull request builds and checks, and never publishes.
+# root (landing/) and the manual (docs/, a grimoire book) under /docs/. Every
+# address the manual had at the root redirects to its new one. Through
+# grimoire's reusable workflow.
+#
+# Published on a release tag, not on a push to main: both are the latest
+# release's, and a change on main reaches the site with the next one. A pull
+# request builds and checks, and never publishes.
 name: pages
 
 on:
   push:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
-    branches: [main]
   pull_request:
     paths: ["docs/**", "landing/**", "grimoire.toml", ".github/workflows/pages.yml"]
+  # Republishes the latest release: after a Pages outage, or a change to the
+  # custom domain.
   workflow_dispatch:
 
 permissions:
@@ -31,7 +35,6 @@ jobs:
     with:
       image: ghcr.io/jennifer-language/grimoire:0.12.1
       args: --pdf
-      dev: true
       path: docs
       landing: landing
       # What a reader needs, so an empty publish fails here and not on the

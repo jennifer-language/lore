@@ -41,4 +41,5 @@ Rules the code keeps:
 The documentation is a [grimoire](https://grimoire.jennifer-lang.dev/) book
 (`grimoire.toml`, `docs/`), published to GitHub Pages by
 `.github/workflows/pages.yml` under `/docs/`, with the landing page in
-`landing/` at the site's root, as grimoire's and cantrip's.
+`landing/` at the site's root, as grimoire's and cantrip's. It is published on a
+release tag, so a change on `main` reaches the site with the next release.
